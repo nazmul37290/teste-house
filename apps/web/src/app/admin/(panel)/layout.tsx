@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { NavLinks } from '@/components/admin/nav-links';
 import { StoreModeSwitch } from '@/components/admin/store-mode-switch';
 import { AdminSignOutButton } from '@/components/admin/sign-out-button';
+import { SideDrawer } from '@/components/side-drawer';
 import { DASHBOARD_ITEM, SECURITY_ITEM, can, visibleNavGroups } from '@/lib/admin-nav';
 import { adminForPage } from '@/lib/admin-page';
 import { getPublicSettings, getStoreModeFresh, storeName } from '@/lib/api-server';
@@ -36,25 +37,28 @@ export default async function AdminPanelLayout({ children }: { children: ReactNo
   );
   return (
     <div className="min-h-screen lg:flex">
-      {/* Phones and tablets: a top bar with the menu folded away. */}
-      <header className="sticky top-0 z-30 border-b border-line bg-surface lg:hidden">
-        <details className="group">
-          <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 [&::-webkit-details-marker]:hidden">
-            {brand}
-            <span className="rounded-control border border-line px-3 py-1.5 text-sm font-semibold text-petrol group-open:bg-petrol-tint">
-              Menu
-            </span>
-          </summary>
-          <div className="max-h-[75dvh] space-y-3 overflow-y-auto border-t border-line px-3 py-3">
-            {status}
-            {nav}
-            <div className="space-y-3 border-t border-line pt-3">
-              <NavLinks top={[SECURITY_ITEM]} groups={[]} />
+      {/* Phones and tablets: a top bar; the menu opens in a side drawer. */}
+      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-surface px-4 py-3 lg:hidden">
+        <SideDrawer
+          title="Admin menu"
+          header={brand}
+          footer={
+            <div className="space-y-3">
               {who}
               <AdminSignOutButton />
             </div>
+          }
+          buttonClassName="-ml-1 p-1"
+        >
+          <div className="space-y-4">
+            {status}
+            {nav}
+            <div className="border-t border-line pt-3">
+              <NavLinks top={[SECURITY_ITEM]} groups={[]} />
+            </div>
           </div>
-        </details>
+        </SideDrawer>
+        {brand}
       </header>
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-line bg-surface p-4 lg:flex">
         <div className="mb-4 px-3">

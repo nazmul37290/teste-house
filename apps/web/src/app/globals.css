@@ -133,6 +133,15 @@ dialog.sheet-in[open] {
 dialog.drawer-in[open] {
   animation: drawer-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+@keyframes drawer-left-in {
+  from {
+    transform: translateX(-24px);
+    opacity: 0.6;
+  }
+}
+dialog.drawer-left-in[open] {
+  animation: drawer-left-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,

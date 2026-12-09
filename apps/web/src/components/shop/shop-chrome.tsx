@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { getPublicSettings, storeName } from '@/lib/api-server';
 import { getCategories } from '@/lib/storefront';
 import { CookieSettingsLink } from '@/components/analytics/consent-and-tracking';
+import { SideDrawer } from '@/components/side-drawer';
+import type { CategoryNode } from '@/lib/storefront-types';
 import { CartButton } from './cart-button';
 import { HeartIcon, MailIcon, PhoneIcon, PinIcon, UserIcon } from './icons';
 import { SearchBox } from './search-box';
@@ -22,6 +24,11 @@ export async function ShopHeader() {
   const phone = settings['store.phone'];
   // Only categories with something to buy (an empty one would be a dead end).
   const top = categories.filter((c) => c.depth === 1 && c.productCount > 0);
+  const brand = logo ? (
+    <img src={logo} alt={name} width={160} height={48} className="h-9 w-auto" />
+  ) : (
+    <span className="font-display text-xl text-petrol">{name}</span>
+  );
   return (
     <StickyHeader>
       {phone ? (
@@ -34,7 +41,25 @@ export async function ShopHeader() {
           </div>
         </div>
       ) : null}
-      <div className="mx-auto flex max-w-shop flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 md:flex-nowrap">
+      <div className="mx-auto flex max-w-shop flex-wrap items-center gap-x-3 gap-y-3 px-4 py-3 md:flex-nowrap md:gap-x-4">
+        <SideDrawer
+          title="Shop menu"
+          header={brand}
+          footer={
+            phone ? (
+              <a
+                href={`tel:${phone}`}
+                className="inline-flex items-center gap-2 text-sm font-semibold text-petrol hover:underline"
+              >
+                <PhoneIcon className="size-4" />
+                Order by phone: {phone}
+              </a>
+            ) : undefined
+          }
+          buttonClassName="-ml-1 p-1"
+        >
+          <ShopMenu categories={categories} />
+        </SideDrawer>
         <Link href="/" className="shrink-0" aria-label={`${name} home`}>
           {/* The logo is an admin-set absolute URL (settings); plain img keeps it outside the image loader. */}
           {logo ? (
@@ -58,8 +83,9 @@ export async function ShopHeader() {
           <CartButton />
         </nav>
       </div>
+      {/* Large screens keep the category strip; smaller ones find categories in the menu. */}
       {top.length ? (
-        <nav aria-label="Categories" className="border-t border-line">
+        <nav aria-label="Categories" className="hidden border-t border-line lg:block">
           <ul className="snap-row mx-auto max-w-shop auto-cols-max justify-start gap-1 px-2 text-sm font-medium text-ink-muted sm:px-3">
             {top.map((c) => (
               <li key={c.slug}>
@@ -75,6 +101,97 @@ export async function ShopHeader() {
         </nav>
       ) : null}
     </StickyHeader>
+  );
+}
+
+const menuLink =
+  'block rounded-control px-3 py-2 text-[15px] text-ink transition-colors hover:bg-neutral-100 hover:text-petrol';
+const menuSubLink =
+  'block rounded-control py-1.5 pl-7 pr-3 text-sm text-ink-muted transition-colors hover:bg-neutral-100 hover:text-petrol';
+
+/** What the side menu lists: categories (with their sub-categories), the shopper's pages, policies. */
+function ShopMenu({ categories }: { categories: CategoryNode[] }) {
+  const withProducts = categories.filter((c) => c.productCount > 0);
+  const top = withProducts.filter((c) => c.depth === 1);
+  return (
+    <nav aria-label="Shop menu" className="space-y-6">
+      <Link href="/" className={menuLink}>
+        Home
+      </Link>
+      {top.length ? (
+        <MenuSection title="Shop by category">
+          {top.map((c) => {
+            const subs = withProducts.filter((s) => s.parentSlug === c.slug);
+            return (
+              <li key={c.slug}>
+                <Link href={`/category/${c.slug}`} className={menuLink}>
+                  {c.name}
+                </Link>
+                {subs.length ? (
+                  <ul>
+                    {subs.map((s) => (
+                      <li key={s.slug}>
+                        <Link href={`/category/${s.slug}`} className={menuSubLink}>
+                          {s.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </li>
+            );
+          })}
+        </MenuSection>
+      ) : null}
+      <MenuSection title="Your orders">
+        <li>
+          <Link href="/account" className={menuLink}>
+            Your account
+          </Link>
+        </li>
+        <li>
+          <Link href="/wishlist" className={menuLink}>
+            Wishlist
+          </Link>
+        </li>
+        <li>
+          <Link href="/cart" className={menuLink}>
+            Cart
+          </Link>
+        </li>
+        <li>
+          <Link href="/track" className={menuLink}>
+            Track an order
+          </Link>
+        </li>
+      </MenuSection>
+      <MenuSection title="Information">
+        <li>
+          <Link href="/returns" className={menuLink}>
+            Returns and refunds
+          </Link>
+        </li>
+        <li>
+          <Link href="/privacy" className={menuLink}>
+            Privacy policy
+          </Link>
+        </li>
+        <li>
+          <Link href="/terms" className={menuLink}>
+            Terms and conditions
+          </Link>
+        </li>
+      </MenuSection>
+    </nav>
+  );
+}
+
+function MenuSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div>
+      <h2 className="px-3 pb-1 font-display text-base text-petrol">{title}</h2>
+      <ul className="space-y-0.5">{children}</ul>
+    </div>
   );
 }
 
