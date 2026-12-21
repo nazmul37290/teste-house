@@ -115,6 +115,7 @@ export type HomeSection =
   | { type: 'CATEGORY_GRID'; title: string | null; categories: CategoryNode[] }
   | { type: 'PRODUCT_LIST'; title: string | null; products: ProductCard[]; link: string | null }
   | { type: 'BANNER_STRIP'; title: string | null; banners: HeroBanner[] }
+  | { type: 'YOUTUBE_VIDEOS'; title: string | null; videos: { id: string; url: string }[] }
   | { type: 'TEXT'; title: string | null; text: string };
 
 export type Homepage = { hero: HeroBanner[]; sections: HomeSection[] };

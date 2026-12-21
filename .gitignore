@@ -11,6 +11,9 @@ apps/api/src/generated
 .turbo
 uploads
 *.tsbuildinfo
+.windsurf
+.claude
+.agents
 
 # Playwright MCP screenshots and logs
 .playwright-mcp/

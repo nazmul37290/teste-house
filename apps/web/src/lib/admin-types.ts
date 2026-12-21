@@ -190,7 +190,7 @@ export type Banner = {
 
 export type HomepageSection = {
   id: string;
-  type: 'CATEGORY_GRID' | 'PRODUCT_LIST' | 'BANNER_STRIP' | 'CUSTOM_HTML';
+  type: 'CATEGORY_GRID' | 'PRODUCT_LIST' | 'BANNER_STRIP' | 'YOUTUBE_VIDEOS' | 'CUSTOM_HTML';
   title: string | null;
   config: Record<string, unknown> | null;
   sortOrder: number;

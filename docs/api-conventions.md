@@ -58,7 +58,7 @@ Business-rule errors carry a stable machine code in `error.details[0].reason` (f
 | GET | `/categories`, `/categories/:slug` | Category tree and detail |
 | GET | `/brands` | Brands |
 | GET | `/search/suggest?q=` | Up to 8 product names (prefix first, then similar); 60 requests per minute per IP. Full search is `GET /products?q=` |
-| GET | `/homepage` | `hero` banners (position `home_hero`, within their dates) and resolved `sections` (CATEGORY_GRID, PRODUCT_LIST, BANNER_STRIP, TEXT for CUSTOM_HTML); defaults when none are configured; a section with an invalid config is skipped |
+| GET | `/homepage` | `hero` banners (position `home_hero`, within their dates) and resolved `sections` (CATEGORY_GRID, PRODUCT_LIST, BANNER_STRIP, YOUTUBE_VIDEOS, TEXT for CUSTOM_HTML); defaults when none are configured; a section with an invalid config is skipped |
 | GET | `/reviews/recent` | Up to 6 newest approved reviews that have text, on visible products: rating, title, body, verified purchase, date, author first name, product name and slug. Home page "What customers say" (hidden when empty). `Cache-Control: public, max-age=60` |
 | GET | `/store-facts` | What checkout really offers, for storefront copy: `cashOnDelivery` (`DHAKA_ONLY`, `NATIONWIDE` or null; no scope means inside Dhaka, as at checkout), `onlinePayment` (an active method whose gateway is configured), `nationwideDelivery` (an active default zone and no zone turned off), `deliveryFrom` (cheapest active zone charge), `zones` (name, charge, estimated days, free-delivery threshold). Cache tag `store-facts`, refreshed on zone or payment method writes |
 | GET | `/redirects/resolve?path=` | Redirect for an old URL (`{ toPath, statusCode }`) or 404 |

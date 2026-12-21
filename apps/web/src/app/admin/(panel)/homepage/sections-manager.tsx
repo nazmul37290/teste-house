@@ -12,6 +12,7 @@ const TYPE_LABEL: Record<SectionType, string> = {
   CATEGORY_GRID: 'Category grid',
   PRODUCT_LIST: 'Product list',
   BANNER_STRIP: 'Banner strip',
+  YOUTUBE_VIDEOS: 'YouTube videos',
   CUSTOM_HTML: 'Text block',
 };
 const SOURCE_LABEL: Record<string, string> = {
@@ -140,7 +141,14 @@ function SectionForm({
             }
           : type === 'BANNER_STRIP'
             ? { position: String(form.get('position')) }
-            : { text: String(form.get('text') ?? '').trim() };
+            : type === 'YOUTUBE_VIDEOS'
+              ? {
+                  videos: String(form.get('videos') ?? '')
+                    .split(/\r?\n/)
+                    .map((url) => url.trim())
+                    .filter(Boolean),
+                }
+              : { text: String(form.get('text') ?? '').trim() };
     const title = String(form.get('title') ?? '').trim();
     const body = {
       type,
@@ -266,6 +274,23 @@ function SectionForm({
               </option>
             ))}
           </Select>
+        </Field>
+      ) : null}
+
+      {type === 'YOUTUBE_VIDEOS' ? (
+        <Field
+          label="YouTube video URLs"
+          htmlFor="s-videos"
+          hint="Add one URL per line. Use 1 to 3 YouTube watch, youtu.be, Shorts or live URLs."
+        >
+          <Textarea
+            id="s-videos"
+            name="videos"
+            rows={4}
+            maxLength={1500}
+            required
+            defaultValue={Array.isArray(cfg.videos) ? (cfg.videos as string[]).join('\n') : ''}
+          />
         </Field>
       ) : null}
 

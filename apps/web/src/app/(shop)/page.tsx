@@ -160,6 +160,32 @@ function Section({ section, first }: { section: HomeSection; first: boolean }) {
           </div>
         </section>
       );
+    case 'YOUTUBE_VIDEOS':
+      return (
+        <section>
+          {section.title ? <SectionHeading title={section.title} /> : null}
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {section.videos.map((video, i) => (
+              <li
+                key={`${video.id}-${i}`}
+                className="overflow-hidden rounded-card border border-line bg-surface"
+              >
+                <div className="aspect-video">
+                  <iframe
+                    className="h-full w-full"
+                    src={`https://www.youtube-nocookie.com/embed/${video.id}`}
+                    title={`${section.title ?? 'YouTube video'} ${i + 1}`}
+                    loading="lazy"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      );
     case 'TEXT':
       return (
         <section className="rounded-card border border-line bg-surface p-6 sm:p-8">

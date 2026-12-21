@@ -47,6 +47,7 @@ export const HOMEPAGE_SECTION_TYPES = [
   'CATEGORY_GRID',
   'PRODUCT_LIST',
   'BANNER_STRIP',
+  'YOUTUBE_VIDEOS',
   'CUSTOM_HTML',
 ] as const;
 export type HomepageSectionType = (typeof HOMEPAGE_SECTION_TYPES)[number];
@@ -84,6 +85,43 @@ export const sectionConfigSchemas = {
       path: ['productIds'],
     }),
   BANNER_STRIP: z.strictObject({ position: z.string().trim().min(1).max(40) }),
+  YOUTUBE_VIDEOS: z.strictObject({
+    videos: z
+      .array(
+        z
+          .url()
+          .max(500)
+          .refine((value) => {
+            try {
+              const url = new URL(value);
+              const host = url.hostname.toLowerCase().replace(/^www\./, '');
+              return (
+                (host === 'youtube.com' || host === 'm.youtube.com') &&
+                (/^\/watch$/.test(url.pathname)
+                  ? /^[\w-]{11}$/.test(url.searchParams.get('v') ?? '')
+                  : /^\/(?:embed|shorts|live)\/[\w-]{11}\/?$/.test(url.pathname))
+              );
+            } catch {
+              return false;
+            }
+          }, 'Use a YouTube video URL')
+          .or(
+            z.url().max(500).refine((value) => {
+              try {
+                const url = new URL(value);
+                return (
+                  url.hostname.toLowerCase() === 'youtu.be' &&
+                  /^\/[\w-]{11}\/?$/.test(url.pathname)
+                );
+              } catch {
+                return false;
+              }
+            }, 'Use a YouTube video URL'),
+          ),
+      )
+      .min(1)
+      .max(3),
+  }),
   CUSTOM_HTML: z.strictObject({ text: z.string().trim().min(1).max(5000) }),
 } as const;
 

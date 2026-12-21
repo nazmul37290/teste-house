@@ -1,0 +1,1 @@
+ALTER TYPE "HomepageSectionType" ADD VALUE 'YOUTUBE_VIDEOS';

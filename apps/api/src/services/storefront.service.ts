@@ -482,7 +482,24 @@ type ResolvedSection =
     }
   | { type: 'PRODUCT_LIST'; title: string | null; products: ProductCard[]; link: string | null }
   | { type: 'BANNER_STRIP'; title: string | null; banners: Awaited<ReturnType<typeof bannersAt>> }
+  | { type: 'YOUTUBE_VIDEOS'; title: string | null; videos: { id: string; url: string }[] }
   | { type: 'TEXT'; title: string | null; text: string };
+
+function youtubeVideoId(value: string): string | null {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
+    const id =
+      host === 'youtu.be'
+        ? url.pathname.slice(1)
+        : url.pathname === '/watch'
+          ? url.searchParams.get('v')
+          : url.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{11})/)?.[1];
+    return id && /^[\w-]{11}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
 
 async function resolveSection(
   deps: StorefrontDeps,
@@ -551,6 +568,14 @@ async function resolveSection(
     case 'BANNER_STRIP': {
       const banners = await bannersAt(deps, (parsed.data as { position: string }).position);
       return banners.length ? { type, title, banners } : null;
+    }
+    case 'YOUTUBE_VIDEOS': {
+      const urls = (parsed.data as { videos: string[] }).videos;
+      const videos = urls.flatMap((url) => {
+        const id = youtubeVideoId(url);
+        return id ? [{ id, url }] : [];
+      });
+      return videos.length ? { type, title, videos } : null;
     }
     case 'CUSTOM_HTML':
       // Shown as plain text, never as HTML (Phase 5 decision).
