@@ -19,6 +19,7 @@ import { cartRouter } from './routes/cart.routes';
 import { orderRouter } from './routes/order.routes';
 import { paymentRouter } from './routes/payment.routes';
 import { storefrontRouter } from './routes/storefront.routes';
+import { importRequestRouter } from './routes/import-request.routes';
 
 export function createApp(deps: Deps): Express {
   const { env } = deps;
@@ -76,6 +77,7 @@ export function createApp(deps: Deps): Express {
 
   app.use('/api/v1', publicSettingsRouter(deps));
   app.use('/api/v1', storefrontRouter(deps));
+  app.use('/api/v1', importRequestRouter(deps));
   app.use('/api/v1', cartRouter(deps));
   app.use('/api/v1', orderRouter(deps));
   app.use('/api/v1', paymentRouter(deps));

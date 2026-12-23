@@ -72,7 +72,11 @@ function toCard(p: CardRow, base: string) {
       p.variants.length === 1 && p.variants[0]!.stockQty > 0 ? p.variants[0]!.id : null,
     ratingAvg: Number(p.ratingAvg.toFixed(2)),
     ratingCount: p.ratingCount,
-    badges: { featured: p.isFeatured, newArrival: p.isNewArrival, bestSeller: p.isBestSeller },
+    badges: {
+      featured: p.isFeatured,
+      newArrival: p.isNewArrival,
+      bestSeller: p.isBestSeller,
+    },
     /** For analytics item payloads: the SKU of the variant whose price is shown, and the category. */
     sku: cheapest.sku,
     category: p.category?.name ?? null,
@@ -272,8 +276,10 @@ export async function listProducts(deps: StorefrontDeps, q: PublicProductQuery) 
     maxPrice: q.maxPrice,
     inStock: q.inStock,
     rating: q.rating,
+    collection: q.collection,
   };
-  const sort = q.sort ?? (q.q ? 'relevance' : 'newest');
+  const sort =
+    q.sort ?? (q.collection === 'bestsellers' ? 'popular' : q.q ? 'relevance' : 'newest');
   const [{ ids, total }, facets] = await Promise.all([
     repo.listProductIds(prisma, filter, sort, q.page, q.pageSize),
     repo.listFacets(prisma, { q: q.q, categoryIds }),
@@ -282,6 +288,11 @@ export async function listProducts(deps: StorefrontDeps, q: PublicProductQuery) 
     items: await cards(deps, ids),
     total,
     facets: {
+      categories: facets.categories.map((c) => ({
+        slug: c.slug,
+        name: c.name,
+        count: Number(c.count),
+      })),
       brands: facets.brands.map((b) => ({ slug: b.slug, name: b.name, count: Number(b.count) })),
       price: {
         // numeric(12,2) as text ("190.00"): exact, no float on the way.
@@ -471,7 +482,10 @@ const PRODUCT_LIST_ORDER: Record<
 > = {
   featured: { where: { isFeatured: true }, orderBy: { updatedAt: 'desc' } },
   new: { where: { isNewArrival: true }, orderBy: { createdAt: 'desc' } },
-  bestsellers: { where: { isBestSeller: true }, orderBy: { soldCount: 'desc' } },
+  bestsellers: {
+    where: { OR: [{ isBestSeller: true }, { soldCount: { gt: 0 } }] },
+    orderBy: { soldCount: 'desc' },
+  },
 };
 
 type ResolvedSection =

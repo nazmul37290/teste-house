@@ -126,6 +126,7 @@ Status flow: `PENDING -> CONFIRMED -> PROCESSING -> HANDED_TO_COURIER -> IN_TRAN
 | Orders | Filters, detail, status update, edit, notes, invoice, courier booking |
 | Customers | List, detail, order history, block/unblock |
 | Reviews | Moderate, reply, delete |
+| Custom import requests | Review customer sourcing requests and update their status |
 | Marketing | Coupons, banners, homepage sections, redirects |
 | Payments and shipping | Payment method toggles and COD scope, delivery zones and charges (each toggleable), Steadfast enable/disable |
 | Users and roles | Staff accounts, dynamic roles, permission assignment |
@@ -141,6 +142,8 @@ Status flow: `PENDING -> CONFIRMED -> PROCESSING -> HANDED_TO_COURIER -> IN_TRAN
 - Keys are declared in `packages/shared` and seeded by migration; roles and assignments are edited in the admin UI.
 - **Super Admin** is a system role: always has every permission; cannot be edited or deleted.
 - Enforced on the API; the UI only hides controls.
+
+Custom import requests store customer contact and delivery details, importer profile, product category and source, quantity/weight, freight and customs preferences, optional reference photo and notes. Staff with `import_requests.manage` can search/filter requests and update them through `PENDING`, `CONTACTED`, `CONNECTED`, `QUOTED`, `IN_PROGRESS`, `COMPLETED` or `DECLINED`.
 
 ## 13. Steadfast courier
 

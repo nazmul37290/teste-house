@@ -4,6 +4,7 @@ export const PERMISSIONS = [
   { key: 'products.create', module: 'products', description: 'Create products' },
   { key: 'products.update', module: 'products', description: 'Edit products and prices' },
   { key: 'products.delete', module: 'products', description: 'Delete or archive products' },
+  { key: 'combo_offers.manage', module: 'products', description: 'Create and manage combo offers' },
   { key: 'categories.manage', module: 'catalog', description: 'Manage categories and attributes' },
   { key: 'brands.manage', module: 'catalog', description: 'Manage brands and tags' },
   { key: 'media.upload', module: 'media', description: 'Upload and delete media' },
@@ -17,6 +18,11 @@ export const PERMISSIONS = [
   { key: 'orders.add_note', module: 'orders', description: 'Add internal order notes' },
   { key: 'customers.view', module: 'customers', description: 'View customers' },
   { key: 'customers.block', module: 'customers', description: 'Block or unblock customers' },
+  {
+    key: 'import_requests.manage',
+    module: 'import_requests',
+    description: 'View import requests and update their status',
+  },
   {
     key: 'reviews.moderate',
     module: 'reviews',

@@ -7,10 +7,14 @@ import { AppError } from '../lib/errors';
  * One file in memory (never written under its own name), size-limited before it is read in full.
  * The file's real type is checked from its bytes by the service, not from the name or mimetype.
  */
-export function singleUpload(field: string, maxBytes = MEDIA_MAX_BYTES): RequestHandler {
+export function singleUpload(
+  field: string,
+  maxBytes = MEDIA_MAX_BYTES,
+  maxFields = 10,
+): RequestHandler {
   const handler = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: maxBytes, files: 1, fields: 10, fieldSize: 10_000 },
+    limits: { fileSize: maxBytes, files: 1, fields: maxFields, fieldSize: 10_000 },
   }).single(field);
 
   return (req, res, next) => {

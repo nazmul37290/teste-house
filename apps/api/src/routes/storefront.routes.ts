@@ -12,6 +12,7 @@ import { clientIp } from '../lib/client-ip';
 import { enforceRateLimit } from '../lib/rate-limit';
 import * as reviews from '../services/review.service';
 import * as storefront from '../services/storefront.service';
+import { comboOfferController } from '../controllers/combo-offer.controller';
 
 const slugParam = (req: Request) => z.object({ slug: slugSchema }).parse(req.params).slug;
 const pathQuery = z.object({ path: z.string().regex(/^\/[a-z0-9/-]{1,250}$/) });
@@ -23,6 +24,7 @@ const pathQuery = z.object({ path: z.string().regex(/^\/[a-z0-9/-]{1,250}$/) });
 export function storefrontRouter(deps: Deps): Router {
   const router = Router();
   const svc = { prisma: deps.prisma, publicMediaUrl: deps.publicMediaUrl };
+  router.get('/combo-offers', comboOfferController(deps).listPublic);
 
   router.get('/products', async (req, res) => {
     const query = publicProductQuerySchema.parse(req.query);

@@ -57,6 +57,15 @@ export function ProductDetailsForm({
       isFeatured: form.get('isFeatured') === 'on',
       isNewArrival: form.get('isNewArrival') === 'on',
       isBestSeller: form.get('isBestSeller') === 'on',
+      isDiscounted: form.get('isDiscounted') === 'on',
+      isEventProduct: form.get('isEventProduct') === 'on',
+      isFreshProduct: form.get('isFreshProduct') === 'on',
+      isDoctorSuggested: form.get('isDoctorSuggested') === 'on',
+      isVitaminProduct: form.get('isVitaminProduct') === 'on',
+      isHealthyProduct: form.get('isHealthyProduct') === 'on',
+      isDryProduct: form.get('isDryProduct') === 'on',
+      isGroceryProduct: form.get('isGroceryProduct') === 'on',
+      isLiquidProduct: form.get('isLiquidProduct') === 'on',
       ingredients: text(form, 'ingredients'),
       nutritionFacts: cleanFacts.length ? cleanFacts : null,
       shelfLife: text(form, 'shelfLife'),
@@ -177,6 +186,24 @@ export function ProductDetailsForm({
             <input type="checkbox" name="isBestSeller" defaultChecked={product?.isBestSeller} />{' '}
             Best seller
           </label>
+          {(
+            [
+              ['isDiscounted', 'Discount'],
+              ['isEventProduct', 'Event'],
+              ['isFreshProduct', 'Fresh'],
+              ['isDoctorSuggested', 'Doctor suggested'],
+              ['isVitaminProduct', 'Vitamin'],
+              ['isHealthyProduct', 'Healthy'],
+              ['isDryProduct', 'Dry'],
+              ['isGroceryProduct', 'Grocery'],
+              ['isLiquidProduct', 'Liquid'],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key} className="flex items-center gap-2">
+              <input type="checkbox" name={key} defaultChecked={product?.[key]} />
+              {label}
+            </label>
+          ))}
         </fieldset>
         {lookups.tags.length ? (
           <fieldset className="mt-4 flex flex-wrap gap-3 text-sm">

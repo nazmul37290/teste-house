@@ -20,6 +20,11 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       { href: '/admin/payments', label: 'Payments', permission: 'orders.view' },
       { href: '/admin/coupons', label: 'Coupons', permission: 'coupons.manage' },
       { href: '/admin/reviews', label: 'Reviews', permission: 'reviews.moderate' },
+      {
+        href: '/admin/import-requests',
+        label: 'Import requests',
+        permission: 'import_requests.manage',
+      },
     ],
   },
   {
@@ -27,6 +32,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     label: 'Catalog',
     items: [
       { href: '/admin/products', label: 'Products', permission: 'products.view' },
+      { href: '/admin/combo-offers', label: 'Combo offers', permission: 'combo_offers.manage' },
       { href: '/admin/inventory', label: 'Inventory', permission: 'inventory.view' },
       { href: '/admin/categories', label: 'Categories', permission: 'categories.manage' },
       { href: '/admin/brands', label: 'Brands and tags', permission: 'brands.manage' },

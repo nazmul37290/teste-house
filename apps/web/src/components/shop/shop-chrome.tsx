@@ -100,6 +100,20 @@ export async function ShopHeader() {
           </ul>
         </nav>
       ) : null}
+      <nav aria-label="Food collections" className="border-t border-line bg-neutral-50">
+        <ul className="snap-row mx-auto max-w-shop auto-cols-max justify-start gap-1 overflow-x-auto px-2 text-sm font-semibold text-ink-muted">
+          {FOOD_LINKS.map(([label, href]) => (
+            <li key={href}>
+              <Link
+                href={href}
+                className="block whitespace-nowrap rounded-control px-2 py-2.5 hover:text-petrol"
+              >
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </StickyHeader>
   );
 }
@@ -118,6 +132,15 @@ function ShopMenu({ categories }: { categories: CategoryNode[] }) {
       <Link href="/" className={menuLink}>
         Home
       </Link>
+      <MenuSection title="Food collections">
+        {FOOD_LINKS.map(([label, href]) => (
+          <li key={href}>
+            <Link href={href} className={menuLink}>
+              {label}
+            </Link>
+          </li>
+        ))}
+      </MenuSection>
       {top.length ? (
         <MenuSection title="Shop by category">
           {top.map((c) => {
@@ -167,6 +190,11 @@ function ShopMenu({ categories }: { categories: CategoryNode[] }) {
       </MenuSection>
       <MenuSection title="Information">
         <li>
+          <Link href="/import-request" className={menuLink}>
+            Request a custom import
+          </Link>
+        </li>
+        <li>
           <Link href="/returns" className={menuLink}>
             Returns and refunds
           </Link>
@@ -185,6 +213,22 @@ function ShopMenu({ categories }: { categories: CategoryNode[] }) {
     </nav>
   );
 }
+
+const FOOD_LINKS = [
+  ['Food', '/food'],
+  ['Best selling', '/food?collection=bestsellers'],
+  ['Offer', '/offers'],
+  ['Discount', '/food?collection=discounts'],
+  ['Event', '/food?collection=events'],
+  ['Fresh', '/food?collection=fresh'],
+  ['Country variety', '/food?collection=country-variety'],
+  ['Doctor suggested', '/food?collection=doctor-suggested'],
+  ['Vitamins', '/food?collection=vitamins'],
+  ['Healthy', '/food?collection=healthy'],
+  ['Dry', '/food?collection=dry'],
+  ['Grocery', '/food?collection=grocery'],
+  ['Liquid', '/food?collection=liquid'],
+] as const;
 
 function MenuSection({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -283,6 +327,11 @@ export async function ShopFooter() {
           </li>
         </FooterColumn>
         <FooterColumn title="Information">
+          <li>
+            <Link href="/import-request" className={footLink}>
+              Request a custom import
+            </Link>
+          </li>
           <li>
             <Link href="/returns" className={footLink}>
               Returns and refunds

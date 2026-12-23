@@ -106,6 +106,75 @@ enum ReviewStatus {
   REJECTED
 }
 
+enum ImporterProfile {
+  ECOMMERCE_MERCHANT
+  WHOLESALER_DISTRIBUTOR
+  MEDICAL_CLINIC
+  RETAIL_SHOP
+  INDIVIDUAL_IMPORTER
+  CORPORATE_ENTERPRISE
+}
+
+enum ImportProductCategory {
+  CONSUMER_ELECTRONICS
+  HEALTH_SUPPLEMENTS
+  MEDICAL_DEVICES
+  GARMENT
+  FOOD_SPICES
+  BEAUTY_COSMETICS
+  MACHINERY_TOOLS
+  APPAREL_TEXTILES
+  GENERAL_COMMERCIAL
+}
+
+enum ImportOrigin {
+  CHINA
+  UNITED_STATES
+  JAPAN
+  UAE
+  GERMANY_EUROPE
+  SOUTH_KOREA
+  THAILAND
+  UNITED_KINGDOM
+  INDIA
+  OTHER
+}
+
+enum ImportQuantityUnit {
+  PIECES
+  CARTONS
+  KILOGRAMS
+  CUBIC_METERS
+  CONTAINER_20FT
+  CONTAINER_40FT
+  BOTTLES_PACKS
+}
+
+enum ImportFreightMode {
+  AIR_CARGO_EXPRESS
+  REGULAR_AIR_CARGO
+  SEA_FREIGHT_LCL
+  SEA_FREIGHT_PARTIAL_CONTAINER
+  SEA_FREIGHT_FCL
+  INDIA_LAND_TRANSIT
+}
+
+enum ImportCustomsHandling {
+  DOORSTEP_CLEARANCE
+  PORT_CLEARANCE_ONLY
+  FREIGHT_FORWARDING_ONLY
+}
+
+enum ImportRequestStatus {
+  PENDING
+  CONTACTED
+  CONNECTED
+  QUOTED
+  IN_PROGRESS
+  COMPLETED
+  DECLINED
+}
+
 enum HomepageSectionType {
   CATEGORY_GRID
   PRODUCT_LIST
@@ -373,14 +442,16 @@ model Media {
   uploadedById String?  @db.Uuid
   createdAt    DateTime @default(now())
 
-  uploadedBy     AdminUser?     @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  uploadedBy     AdminUser?      @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
   categories     Category[]
   brands         Brand[]
   productsOg     Product[]
   productImages  ProductImage[]
-  bannersDesktop Banner[]       @relation("BannerImage")
-  bannersMobile  Banner[]       @relation("BannerMobileImage")
+  bannersDesktop Banner[]        @relation("BannerImage")
+  bannersMobile  Banner[]        @relation("BannerMobileImage")
   reviewImages   ReviewImage[]
+  importRequests ImportRequest[]
+  comboOffers   ComboOffer[]
 
   @@map("media")
 }
@@ -441,6 +512,15 @@ model Product {
   isFeatured       Boolean       @default(false)
   isNewArrival     Boolean       @default(false)
   isBestSeller     Boolean       @default(false)
+  isDiscounted     Boolean       @default(false)
+  isEventProduct   Boolean       @default(false)
+  isFreshProduct   Boolean       @default(false)
+  isDoctorSuggested Boolean      @default(false)
+  isVitaminProduct Boolean       @default(false)
+  isHealthyProduct Boolean       @default(false)
+  isDryProduct     Boolean       @default(false)
+  isGroceryProduct Boolean       @default(false)
+  isLiquidProduct  Boolean       @default(false)
   ingredients      String?
   nutritionFacts   Json?
   shelfLife        String?
@@ -471,6 +551,47 @@ model Product {
   @@map("products")
 }
 
+model ComboOffer {
+  id          String   @id @default(uuid()) @db.Uuid
+  title       String
+  slug        String   @unique
+  description String?
+  imageId     String?  @db.Uuid
+  regularPrice Decimal @db.Decimal(12, 2)
+  offerPrice   Decimal @db.Decimal(12, 2)
+  isActive    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  image       Media?   @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  items       ComboOfferItem[]
+  properties  ComboOfferProperty[]
+  @@index([isActive, createdAt])
+  @@map("combo_offers")
+}
+
+model ComboOfferItem {
+  id           String @id @default(uuid()) @db.Uuid
+  comboOfferId String @db.Uuid
+  variantId    String @db.Uuid
+  quantity     Int    @default(1)
+  comboOffer   ComboOffer @relation(fields: [comboOfferId], references: [id], onDelete: Cascade)
+  variant      ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  @@unique([comboOfferId, variantId])
+  @@index([variantId])
+  @@map("combo_offer_items")
+}
+
+model ComboOfferProperty {
+  id           String @id @default(uuid()) @db.Uuid
+  comboOfferId String @db.Uuid
+  name         String
+  value        String
+  sortOrder    Int    @default(0)
+  comboOffer   ComboOffer @relation(fields: [comboOfferId], references: [id], onDelete: Cascade)
+  @@index([comboOfferId, sortOrder])
+  @@map("combo_offer_properties")
+}
+
 model ProductVariant {
   id                String       @id @default(uuid()) @db.Uuid
   productId         String       @db.Uuid
@@ -495,6 +616,7 @@ model ProductVariant {
   cartItems       CartItem[]
   orderItems      OrderItem[]
   attributeValues VariantAttributeValue[]
+  comboOfferItems ComboOfferItem[]
 
   @@index([productId, isActive])
   @@map("product_variants")
@@ -1028,6 +1150,36 @@ model ReviewImage {
   media  Media  @relation(fields: [mediaId], references: [id], onDelete: Restrict)
 
   @@map("review_images")
+}
+
+model ImportRequest {
+  id                String                @id @default(uuid()) @db.Uuid
+  fullName          String
+  phone             String
+  email             String?
+  profile           ImporterProfile
+  deliveryCity      String
+  deliveryAddress   String
+  productName       String
+  category          ImportProductCategory
+  origin            ImportOrigin
+  productUrl        String?
+  orderQuantity     Decimal               @db.Decimal(12, 3)
+  quantityUnit      ImportQuantityUnit
+  estimatedWeightKg Decimal?              @db.Decimal(11, 3)
+  freightMode       ImportFreightMode
+  customsHandling   ImportCustomsHandling
+  photoId           String?               @db.Uuid
+  notes             String?
+  status            ImportRequestStatus   @default(PENDING)
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  photo Media? @relation(fields: [photoId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([phone, createdAt])
+  @@map("import_requests")
 }
 
 model WishlistItem {

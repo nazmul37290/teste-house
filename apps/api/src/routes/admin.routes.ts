@@ -40,6 +40,8 @@ import { revalidateAfterWrite } from '../middleware/revalidate-after-write';
 import { singleUpload } from '../middleware/upload';
 import { MAX_CSV_BYTES } from '../services/product-csv.service';
 import { actorFrom } from '../services/audit.service';
+import { importRequestController } from '../controllers/import-request.controller';
+import { comboOfferController } from '../controllers/combo-offer.controller';
 import * as adminOrders from '../services/admin-order.service';
 import * as coupons from '../services/coupon.service';
 import * as reviewAdmin from '../services/review.service';
@@ -68,6 +70,13 @@ export function adminRouter(deps: Deps): Router {
   router.use(requireCsrfHeader, requireAdmin(deps), revalidateAfterWrite(deps));
 
   const staff = staffController(deps);
+  const importRequests = importRequestController(deps);
+  router.get('/import-requests', requirePermission('import_requests.manage'), importRequests.list);
+  router.patch(
+    '/import-requests/:id',
+    requirePermission('import_requests.manage'),
+    importRequests.updateStatus,
+  );
   router.get('/permissions', requirePermission('roles.manage'), staff.listPermissions);
   // The staff screen needs the role list for its dropdown, so users.manage may read it too.
   router.get('/roles', requirePermission('roles.manage', 'users.manage'), staff.listRoles);
@@ -153,6 +162,13 @@ export function adminRouter(deps: Deps): Router {
     products.importCsv,
   );
   router.post('/products/bulk-status', requirePermission('products.update'), products.bulkStatus);
+  const combos = comboOfferController(deps);
+  router.get('/combo-offers/options', requirePermission('combo_offers.manage'), combos.options);
+  router.get('/combo-offers', requirePermission('combo_offers.manage'), combos.list);
+  router.post('/combo-offers', requirePermission('combo_offers.manage'), combos.create);
+  router.get('/combo-offers/:id', requirePermission('combo_offers.manage'), combos.get);
+  router.put('/combo-offers/:id', requirePermission('combo_offers.manage'), combos.update);
+  router.delete('/combo-offers/:id', requirePermission('combo_offers.manage'), combos.remove);
   router.get('/products/:id', requirePermission('products.view'), products.get);
   router.patch('/products/:id', requirePermission('products.update'), products.update);
   router.delete('/products/:id', requirePermission('products.delete'), products.remove);

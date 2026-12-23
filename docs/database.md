@@ -44,7 +44,7 @@ The client is generated to `apps/api/src/generated/prisma` (see the generator bl
 | Payments | `payment_methods`, `payments`, `refunds` | `payment_methods.isActive` is the admin toggle |
 | Shipping | `delivery_zones`, `shipments`, `courier_events` | `delivery_zones.isActive` is the admin toggle |
 | Marketing | `coupons`, `coupon_usages`, `banners`, `homepage_sections`, `redirects` | |
-| Engagement | `reviews`, `review_images`, `wishlist_items` | |
+| Engagement | `reviews`, `review_images`, `wishlist_items`, `import_requests` | Custom import enquiries and optional reference image |
 | System | `settings`, `notification_logs`, `audit_logs` | |
 
 ## 3a. Units and attributes
@@ -140,6 +140,8 @@ CREATE INDEX idx_products_slug_trgm ON products USING gin (slug gin_trgm_ops);
 
 **Review photos.** Up to 3 per review, uploaded through the normal image pipeline into `media` under `reviews/` (kept out of the admin media library). A fresh upload is reserved for its customer for 24 h (Redis); unattached ones are deleted hourly.
 
+**Custom import requests.** `import_requests` stores contact and delivery details, importer profile, product name/category/source, quantity/unit, optional estimated weight, freight mode, customs handling, optional `photoId` in `media`, notes and admin status. Quantities and weights use positive `Decimal(12,3)` / `Decimal(11,3)`. Public submissions are rate limited per client IP; only admins with `import_requests.manage` can read requests or update status.
+
 **Wishlist.** `wishlist_items` per customer (max 200). Guests keep product ids in the browser (localStorage); the first signed-in page view merges them into the account and clears the local list.
 
 **Reviews allowed** only when the customer has an order item for the product whose order is `DELIVERED`; set `isVerifiedPurchase` and `orderItemId`. Customers may edit (back to PENDING unless auto-approve) or delete their own review. Text is plain text, never rendered as HTML.
@@ -152,7 +154,7 @@ CREATE INDEX idx_products_slug_trgm ON products USING gin (slug gin_trgm_ops);
 
 ## 6. Seed data
 
-**Permissions** (key, module): `products.view|create|update|delete`, `categories.manage`, `brands.manage`, `media.upload`, `inventory.view|adjust`, `orders.view|update_status|edit|cancel|book_courier|add_note`, `customers.view|block`, `reviews.moderate`, `coupons.manage`, `marketing.manage` (banners, sections, redirects), `payments.toggle|refund`, `shipping.manage`, `settings.manage`, `roles.manage`, `users.manage`, `reports.view`, `audit.view`. Roles that already exist keep their permissions when the seed runs again; grant new keys (such as `payments.refund`, added in Phase 7) in Roles.
+**Permissions** (key, module): `products.view|create|update|delete`, `categories.manage`, `brands.manage`, `media.upload`, `inventory.view|adjust`, `orders.view|update_status|edit|cancel|book_courier|add_note`, `customers.view|block`, `import_requests.manage`, `reviews.moderate`, `coupons.manage`, `marketing.manage` (banners, sections, redirects), `payments.toggle|refund`, `shipping.manage`, `settings.manage`, `roles.manage`, `users.manage`, `reports.view`, `audit.view`. Roles that already exist keep their permissions when the seed runs again; grant new keys (such as `payments.refund`, added in Phase 7) in Roles.
 
 **Roles:** `Super Admin` (system), `Manager` (everything except `roles.manage`, `users.manage`, `settings.manage`), `Salesman` (`products.view`, `orders.view`, `orders.update_status`, `orders.add_note`, `customers.view`).
 

@@ -15,6 +15,21 @@ const slugList = z
   .transform((list) => [...new Set(list)]);
 
 export const publicProductQuerySchema = z.object({
+  collection: z
+    .enum([
+      'bestsellers',
+      'discounts',
+      'events',
+      'fresh',
+      'country-variety',
+      'doctor-suggested',
+      'vitamins',
+      'healthy',
+      'dry',
+      'grocery',
+      'liquid',
+    ])
+    .optional(),
   q: z.string().trim().min(1).max(100).optional(),
   category: slugSchema.optional(),
   brand: slugList.optional(),
@@ -92,31 +107,25 @@ export const sectionConfigSchemas = {
           .url()
           .max(500)
           .refine((value) => {
-            try {
-              const url = new URL(value);
-              const host = url.hostname.toLowerCase().replace(/^www\./, '');
-              return (
-                (host === 'youtube.com' || host === 'm.youtube.com') &&
-                (/^\/watch$/.test(url.pathname)
-                  ? /^[\w-]{11}$/.test(url.searchParams.get('v') ?? '')
-                  : /^\/(?:embed|shorts|live)\/[\w-]{11}\/?$/.test(url.pathname))
-              );
-            } catch {
-              return false;
+            const parts = value.match(/^https:\/\/([^/?#]+)([^?#]*)(?:\?([^#]*))?(?:#.*)?$/i);
+            if (!parts) return false;
+            const host = parts[1]!.toLowerCase().replace(/^www\./, '');
+            const pathname = parts[2] || '/';
+            if (host !== 'youtube.com' && host !== 'm.youtube.com') return false;
+            if (/^\/watch$/i.test(pathname)) {
+              const video = parts[3]?.match(/(?:^|&)v=([\w-]{11})(?:&|$)/)?.[1];
+              return Boolean(video);
             }
+            return /^\/(?:embed|shorts|live)\/[\w-]{11}\/?$/i.test(pathname);
           }, 'Use a YouTube video URL')
           .or(
-            z.url().max(500).refine((value) => {
-              try {
-                const url = new URL(value);
-                return (
-                  url.hostname.toLowerCase() === 'youtu.be' &&
-                  /^\/[\w-]{11}\/?$/.test(url.pathname)
-                );
-              } catch {
-                return false;
-              }
-            }, 'Use a YouTube video URL'),
+            z
+              .url()
+              .max(500)
+              .refine((value) => {
+                const parts = value.match(/^https:\/\/youtu\.be\/([\w-]{11})\/?(?:[?#].*)?$/i);
+                return Boolean(parts);
+              }, 'Use a YouTube video URL'),
           ),
       )
       .min(1)

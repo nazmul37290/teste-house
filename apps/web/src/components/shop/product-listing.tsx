@@ -24,7 +24,9 @@ const priceInput =
 
 /** The same list without any filter (keeps the search term and the sort). */
 function clearHref(params: ListParams, basePath: string) {
-  const keep = ['q', 'sort'].flatMap((k) => list(params[k]).map((v) => [k, v] as [string, string]));
+  const keep = ['q', 'sort', 'collection'].flatMap((k) =>
+    list(params[k]).map((v) => [k, v] as [string, string]),
+  );
   return keep.length ? `${basePath}?${new URLSearchParams(keep)}` : basePath;
 }
 
@@ -41,13 +43,29 @@ function Filters({
   const { facets } = data.meta;
   const brands = list(params.brand);
   const attrs = list(params.attr);
-  const keep = ['q', 'sort'].flatMap((k) => list(params[k]).map((v) => [k, v] as const));
+  const category = list(params.category)[0] ?? '';
+  const keep = ['q', 'sort', 'collection'].flatMap((k) =>
+    list(params[k]).map((v) => [k, v] as const),
+  );
   const legend = 'mb-3 font-semibold text-ink';
   return (
     <form action={basePath} className="space-y-7 text-[15px]">
       {keep.map(([k, v]) => (
         <input key={`${k}-${v}`} type="hidden" name={k} value={v} />
       ))}
+      {facets.categories.length ? (
+        <label className="block">
+          <span className={`${legend} block`}>Category</span>
+          <select name="category" defaultValue={category} className={priceInput}>
+            <option value="">All categories</option>
+            {facets.categories.map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.name} ({c.count})
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       {facets.brands.length ? (
         <fieldset>
           <legend className={legend}>Brand</legend>
@@ -168,6 +186,12 @@ function ActiveFilters({
     return s ? `${basePath}?${s}` : basePath;
   };
   const chips: { label: string; href: string }[] = [];
+  const category = list(params.category)[0];
+  if (category)
+    chips.push({
+      label: facets.categories.find((x) => x.slug === category)?.name ?? category,
+      href: without('category'),
+    });
   for (const b of list(params.brand))
     chips.push({
       label: facets.brands.find((x) => x.slug === b)?.name ?? b,

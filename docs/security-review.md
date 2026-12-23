@@ -11,7 +11,7 @@ Phase 11 review of the checklist in `design.md` section 12, item by item. **Code
 | 5 | Zod validation, unknown fields rejected | Code | Every route parses with a schema from `packages/shared`; bodies use `strictObject`; the order schema rejects any money field (test in `tests/integration/orders.test.ts`). |
 | 6 | Prisma only, no string-built SQL | Code | Raw SQL only through Prisma's tagged templates (`$queryRaw`, `$executeRaw`), which bind parameters; no `$queryRawUnsafe` anywhere (checked with grep). |
 | 7 | Better Auth; real client IP | Code + Server | Auth via Better Auth (`docs/auth.md`). In production the client IP is taken only from the header named by `CLIENT_IP_HEADER` (`apps/api/src/lib/client-ip.ts`, default `cf-connecting-ip`; `x-shop-client-ip` behind Caddy). Server: the proxy that sets it must be the only way in (Cloudflare allow-list on 80/443, or on the shared VPS: Traefik's 8081/8443 and app ports closed to the internet), otherwise that header could be forged. |
-| 8 | Redis-backed rate limits | Code | Full table in `api-conventions.md` section 4. Added in Phase 11: cart writes (120/min per IP), review submit and edit (10/hour per customer, test in `reviews.test.ts`), wishlist writes (120/min per customer). Login and register use the progressive lockout (`apps/api/src/lib/lockout.ts`). |
+| 8 | Redis-backed rate limits | Code | Full table in `api-conventions.md` section 4. Added in Phase 11: cart writes (120/min per IP), review submit and edit (10/hour per customer, test in `reviews.test.ts`), wishlist writes (120/min per customer), custom import submissions (20/hour per IP). Login and register use the progressive lockout (`apps/api/src/lib/lockout.ts`). |
 | 9 | Server-side pricing, stock, coupons; idempotent orders | Code | `calculateOrderTotals()` only; order transaction with idempotency key, conditional stock updates, coupon advisory lock; race tests in `orders.test.ts`. |
 | 10 | Signed or token-verified webhooks | Code | UddoktaPay: API-key header compared in constant time, and the payment is verified with the gateway (the body is never trusted). Steadfast webhook not added yet (waits for the official docs). Storefront revalidation: shared secret, constant-time compare. |
 | 11 | No secrets in Git | Code | History scanned: no `.env` file was ever committed; no keys in the history (only test passwords). `.env.example` has names only. |
@@ -25,6 +25,6 @@ Phase 11 review of the checklist in `design.md` section 12, item by item. **Code
 
 Also reviewed:
 
-- **Uploads:** magic-byte check, sharp re-encode, metadata stripped, random names, 5 MB limit, decompression-bomb guard (admin and customer review photos alike).
+- **Uploads:** magic-byte check, sharp re-encode, metadata stripped, random names, 5 MB limit, decompression-bomb guard (admin, review and custom import request photos alike).
 - **Error tracking:** Sentry is off unless `SENTRY_DSN` is set; the SDK's default collection of cookies, headers, bodies and query strings is switched off and a scrubber removes anything left (`apps/api/src/lib/sentry.ts`, test `sentry.test.ts`).
 - **Personal data in analytics:** no names, phones or emails in dataLayer events (`design.md` section 10).

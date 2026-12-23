@@ -76,6 +76,20 @@ export type Attribute = {
 
 export type ProductStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
 
+export type ComboOfferAdmin = {
+  id: string;
+  title: string;
+  slug: string;
+  description: string | null;
+  imageId: string | null;
+  regularPrice: string;
+  offerPrice: string;
+  isActive: boolean;
+  image: { url: string; altText: string } | null;
+  items: { variantId: string; quantity: number }[];
+  properties: { name: string; value: string }[];
+};
+
 export type ProductListItem = {
   id: string;
   name: string;
@@ -121,6 +135,15 @@ export type ProductDetail = {
   isFeatured: boolean;
   isNewArrival: boolean;
   isBestSeller: boolean;
+  isDiscounted: boolean;
+  isEventProduct: boolean;
+  isFreshProduct: boolean;
+  isDoctorSuggested: boolean;
+  isVitaminProduct: boolean;
+  isHealthyProduct: boolean;
+  isDryProduct: boolean;
+  isGroceryProduct: boolean;
+  isLiquidProduct: boolean;
   ingredients: string | null;
   nutritionFacts: { name: string; amount: string }[] | null;
   shelfLife: string | null;
@@ -195,6 +218,29 @@ export type HomepageSection = {
   config: Record<string, unknown> | null;
   sortOrder: number;
   isActive: boolean;
+};
+
+export type ImportRequestAdminItem = {
+  id: string;
+  fullName: string;
+  phone: string;
+  email: string | null;
+  profile: string;
+  deliveryCity: string;
+  deliveryAddress: string;
+  productName: string;
+  category: string;
+  origin: string;
+  productUrl: string | null;
+  orderQuantity: string;
+  quantityUnit: string;
+  estimatedWeightKg: string | null;
+  freightMode: string;
+  customsHandling: string;
+  notes: string | null;
+  status: import('@shop/shared').ImportRequestStatus;
+  createdAt: string;
+  photo: ImageRef;
 };
 
 export type DeliveryZone = {

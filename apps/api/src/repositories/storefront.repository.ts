@@ -17,6 +17,7 @@ export type ListFilter = {
   maxPrice?: string;
   inStock?: boolean;
   rating?: number;
+  collection?: string;
 };
 export type ListSort = 'relevance' | 'newest' | 'price_asc' | 'price_desc' | 'popular';
 
@@ -40,6 +41,43 @@ function whereClause(f: ListFilter): Prisma.Sql {
   if (f.maxPrice) parts.push(Prisma.sql`e.min_price <= ${f.maxPrice}::numeric`);
   if (f.inStock) parts.push(Prisma.sql`e.in_stock`);
   if (f.rating) parts.push(Prisma.sql`p."ratingAvg" >= ${f.rating}`);
+  switch (f.collection) {
+    case 'bestsellers':
+      parts.push(Prisma.sql`(p."isBestSeller" OR p."soldCount" > 0)`);
+      break;
+    case 'discounts':
+      parts.push(
+        Prisma.sql`(p."isDiscounted" OR EXISTS (SELECT 1 FROM product_variants vs WHERE vs."productId" = p.id AND vs."isActive" AND vs."salePrice" IS NOT NULL))`,
+      );
+      break;
+    case 'events':
+      parts.push(Prisma.sql`p."isEventProduct"`);
+      break;
+    case 'fresh':
+      parts.push(Prisma.sql`p."isFreshProduct"`);
+      break;
+    case 'country-variety':
+      parts.push(Prisma.sql`p.origin IS NOT NULL AND p.origin <> ''`);
+      break;
+    case 'doctor-suggested':
+      parts.push(Prisma.sql`p."isDoctorSuggested"`);
+      break;
+    case 'vitamins':
+      parts.push(Prisma.sql`p."isVitaminProduct"`);
+      break;
+    case 'healthy':
+      parts.push(Prisma.sql`p."isHealthyProduct"`);
+      break;
+    case 'dry':
+      parts.push(Prisma.sql`p."isDryProduct"`);
+      break;
+    case 'grocery':
+      parts.push(Prisma.sql`p."isGroceryProduct"`);
+      break;
+    case 'liquid':
+      parts.push(Prisma.sql`p."isLiquidProduct"`);
+      break;
+  }
   for (const group of f.attributeGroups ?? []) {
     parts.push(Prisma.sql`EXISTS (
       SELECT 1 FROM product_variants v2
@@ -96,7 +134,7 @@ export async function listProductIds(
  */
 export async function listFacets(prisma: Db, base: Pick<ListFilter, 'q' | 'categoryIds'>) {
   const where = whereClause(base);
-  const [brands, price, attributes] = await Promise.all([
+  const [brands, price, attributes, categories] = await Promise.all([
     prisma.$queryRaw<{ slug: string; name: string; count: bigint }[]>`
       WITH e AS (${EFFECTIVE})
       SELECT b.slug, b.name, count(*) AS count
@@ -127,8 +165,14 @@ export async function listFacets(prisma: Db, base: Pick<ListFilter, 'q' | 'categ
       WHERE ${where}
       GROUP BY a.name, a.slug, a."sortOrder", av.value, av.slug, av."sortOrder"
       ORDER BY a."sortOrder", a.name, av."sortOrder", av.value`,
+    prisma.$queryRaw<{ slug: string; name: string; count: bigint }[]>`
+      WITH e AS (${EFFECTIVE})
+      SELECT c.slug, c.name, count(*) AS count
+      FROM products p JOIN e ON e."productId" = p.id JOIN categories c ON c.id = p."categoryId"
+      WHERE ${where} AND c."isActive"
+      GROUP BY c.slug, c.name ORDER BY c.name`,
   ]);
-  return { brands, price: price[0] ?? { min: null, max: null }, attributes };
+  return { brands, price: price[0] ?? { min: null, max: null }, attributes, categories };
 }
 
 /** Product names for the search box: prefix and fuzzy matches, best first. */

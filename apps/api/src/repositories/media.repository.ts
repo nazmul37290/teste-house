@@ -73,6 +73,7 @@ export async function countMediaReferences(prisma: Client, id: string): Promise<
           bannersDesktop: true,
           bannersMobile: true,
           reviewImages: true,
+          importRequests: true,
         },
       },
     },

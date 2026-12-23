@@ -3,6 +3,7 @@ import { cache } from 'react';
 import { ApiError, parseEnvelope, parseFullEnvelope } from './api-types';
 import type {
   CategoryDetail,
+  ComboOffer,
   CategoryNode,
   Facets,
   Homepage,
@@ -39,6 +40,9 @@ async function orNull<T>(p: Promise<T>): Promise<T | null> {
 }
 
 export const getHomepage = cache(() => shopFetch<Homepage>('/homepage', ['homepage']));
+export const getComboOffers = cache(() =>
+  shopFetch<ComboOffer[]>('/combo-offers', ['combo-offers'], 120),
+);
 /** Approved reviews refresh with the catalog tag (a moderation recomputes the product rating). */
 export const getRecentReviews = cache(() =>
   shopFetch<RecentReview[]>('/reviews/recent', ['reviews'], 600).catch(() => []),
@@ -65,6 +69,7 @@ export type ListParams = Record<string, string | string[] | undefined>;
 /** The query parameters the product list understands (anything else in the URL is ignored). */
 const LIST_KEYS = [
   'q',
+  'collection',
   'category',
   'brand',
   'attr',
@@ -106,7 +111,12 @@ export async function listProducts(
   }
 }
 
-const EMPTY_FACETS: Facets = { brands: [], price: { min: null, max: null }, attributes: [] };
+const EMPTY_FACETS: Facets = {
+  categories: [],
+  brands: [],
+  price: { min: null, max: null },
+  attributes: [],
+};
 
 /** Where an old URL moved to (slug change), or null. */
 export async function resolveRedirect(path: string): Promise<string | null> {

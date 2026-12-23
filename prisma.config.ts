@@ -6,6 +6,7 @@ import { defineConfig, env } from 'prisma/config';
 export default defineConfig({
   schema: 'prisma/schema.prisma',
   // Seeding runs through the API bundle (`pnpm db:seed`) because it needs the API's dependencies.
-  migrations: { path: 'prisma/migrations' },
+  migrations: {
+    path: 'prisma/migrations', seed: './prisma/seed.ts' },
   datasource: { url: env('DATABASE_URL') },
 });

@@ -29,6 +29,7 @@ export type ProductCard = {
 };
 
 export type Facets = {
+  categories: { slug: string; name: string; count: number }[];
   brands: { slug: string; name: string; count: number }[];
   price: { min: string | null; max: string | null };
   attributes: {
@@ -41,6 +42,25 @@ export type Facets = {
 export type ProductPage = {
   items: ProductCard[];
   meta: { page: number; pageSize: number; total: number; facets: Facets };
+};
+
+export type ComboOffer = {
+  id: string;
+  title: string;
+  slug: string;
+  description: string | null;
+  regularPrice: string;
+  offerPrice: string;
+  image: ShopImage | null;
+  items: {
+    variantId: string;
+    variantName: string;
+    sku: string;
+    productName: string;
+    productSlug: string;
+    quantity: number;
+  }[];
+  properties: { name: string; value: string }[];
 };
 
 export type CategoryNode = {
