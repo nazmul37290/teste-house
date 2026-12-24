@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { ComboOfferGrid } from '@/components/shop/combo-offer-grid';
 import { getComboOffers } from '@/lib/storefront';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = { title: 'Combo offers' };
 export default async function OffersPage() {
   return (
