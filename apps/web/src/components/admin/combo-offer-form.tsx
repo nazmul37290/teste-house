@@ -25,7 +25,7 @@ type Property = { name: string; value: string };
 
 export function ComboOfferForm({ offer }: { offer?: Offer }) {
   const router = useRouter();
-  const { busy, status, run } = useAction();
+  const { busy, status, run, fieldError } = useAction();
   const [options, setOptions] = useState<Option[]>([]);
   const [image, setImage] = useState<PickedImage>(
     offer?.image
@@ -55,7 +55,9 @@ export function ComboOfferForm({ offer }: { offer?: Offer }) {
       regularPrice: String(form.get('regularPrice') ?? '').trim(),
       offerPrice: String(form.get('offerPrice') ?? '').trim(),
       isActive: form.get('isActive') === 'on',
-      items,
+      // The edit endpoint includes display metadata on each item. The write
+      // schema intentionally accepts only the variant id and quantity.
+      items: items.map(({ variantId, quantity }) => ({ variantId, quantity })),
       properties: properties.filter((p) => p.name.trim() && p.value.trim()),
     };
     const saved = await run(
@@ -66,7 +68,7 @@ export function ComboOfferForm({ offer }: { offer?: Offer }) {
         }),
       offer ? 'Combo offer saved.' : 'Combo offer created.',
     );
-    if (saved && !offer) router.push(`/admin/combo-offers/${saved.id}`);
+    if (saved && !offer) router.push('/admin/combo-offers');
   }
 
   return (
@@ -75,7 +77,7 @@ export function ComboOfferForm({ offer }: { offer?: Offer }) {
       {loadError ? <Alert>{loadError}</Alert> : null}
       <Card title="Offer details">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Combo offer name" htmlFor="combo-title">
+          <Field label="Combo offer name" htmlFor="combo-title" error={fieldError('title')}>
             <Input
               id="combo-title"
               name="title"
@@ -88,10 +90,15 @@ export function ComboOfferForm({ offer }: { offer?: Offer }) {
             label="URL slug"
             htmlFor="combo-slug"
             hint="Leave blank to generate from the name."
+            error={fieldError('slug')}
           >
             <Input id="combo-slug" name="slug" defaultValue={offer?.slug} />
           </Field>
-          <Field label="Regular price (Tk)" htmlFor="combo-regular">
+          <Field
+            label="Regular price (Tk)"
+            htmlFor="combo-regular"
+            error={fieldError('regularPrice')}
+          >
             <Input
               id="combo-regular"
               name="regularPrice"
@@ -100,7 +107,7 @@ export function ComboOfferForm({ offer }: { offer?: Offer }) {
               defaultValue={offer?.regularPrice}
             />
           </Field>
-          <Field label="Offer price (Tk)" htmlFor="combo-price">
+          <Field label="Offer price (Tk)" htmlFor="combo-price" error={fieldError('offerPrice')}>
             <Input
               id="combo-price"
               name="offerPrice"
@@ -110,7 +117,11 @@ export function ComboOfferForm({ offer }: { offer?: Offer }) {
             />
           </Field>
           <div className="sm:col-span-2">
-            <Field label="Description" htmlFor="combo-description">
+            <Field
+              label="Description"
+              htmlFor="combo-description"
+              error={fieldError('description')}
+            >
               <Textarea
                 id="combo-description"
                 name="description"
@@ -145,6 +156,8 @@ export function ComboOfferForm({ offer }: { offer?: Offer }) {
             <div key={`${item.variantId}-${index}`} className="flex flex-wrap gap-2">
               <Select
                 aria-label="Product variant"
+                data-error-path={`items.${index}.variantId`}
+                name={`items.${index}.variantId`}
                 value={item.variantId}
                 onChange={(e) =>
                   setItems((all) =>
@@ -161,6 +174,8 @@ export function ComboOfferForm({ offer }: { offer?: Offer }) {
               </Select>
               <Input
                 aria-label="Quantity"
+                data-error-path={`items.${index}.quantity`}
+                name={`items.${index}.quantity`}
                 type="number"
                 min={1}
                 max={100}

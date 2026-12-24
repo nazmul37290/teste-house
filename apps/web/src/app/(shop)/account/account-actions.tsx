@@ -6,6 +6,7 @@ import { Alert, Button, Field, Input } from '@/components/ui';
 import { customerAuthClient } from '@/lib/auth-client';
 import { resetWishlist } from '@/lib/wishlist-client';
 import type { Status } from '@/lib/api-types';
+import { toast } from '@/components/toast';
 
 /**
  * Resend verification, add or change email (verification goes to the new address; guest orders
@@ -30,17 +31,14 @@ export function AccountActions({
       callbackURL: '/email-verified',
     });
     setBusy(false);
-    setStatus(
-      error
-        ? {
-            tone: 'error',
-            text:
-              error.status === 429
-                ? 'Please wait a few minutes before asking again.'
-                : 'Could not send the email.',
-          }
-        : { tone: 'success', text: `Verification email sent to ${email}.` },
-    );
+    if (error)
+      toast(
+        error.status === 429
+          ? 'Please wait a few minutes before asking again.'
+          : 'Could not send the email.',
+        'error',
+      );
+    else toast(`Verification email sent to ${email}.`);
   }
 
   async function changeEmail(e: FormEvent<HTMLFormElement>) {
@@ -53,13 +51,9 @@ export function AccountActions({
       callbackURL: '/email-verified',
     });
     setBusy(false);
-    if (error)
-      return setStatus({ tone: 'error', text: error.message || 'Could not change the email.' });
+    if (error) return toast(error.message || 'Could not change the email.', 'error');
     formEl.reset();
-    setStatus({
-      tone: 'success',
-      text: `We sent a verification link to ${newEmail}. Click it to finish.`,
-    });
+    toast(`We sent a verification link to ${newEmail}. Click it to finish.`);
     router.refresh();
   }
 

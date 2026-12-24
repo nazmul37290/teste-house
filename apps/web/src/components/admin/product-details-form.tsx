@@ -92,8 +92,8 @@ export function ProductDetailsForm({
           }).catch(() => undefined);
         }
         return p;
-      });
-      if (created) router.push(`/admin/products/${created.id}`);
+      }, 'Product created.');
+      if (created) router.push('/admin/products');
     }
   }
 

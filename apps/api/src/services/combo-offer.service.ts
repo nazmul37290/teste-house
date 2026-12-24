@@ -98,7 +98,7 @@ async function validate(db: Db, input: ComboOfferInput) {
   if (input.imageId && !(await db.media.count({ where: { id: input.imageId } })))
     throw new AppError('VALIDATION_ERROR', 'Combo image not found');
 }
-const writeData = (input: ComboOfferInput) => ({
+const writeFields = (input: ComboOfferInput) => ({
   title: input.title,
   slug: input.slug ?? slugify(input.title),
   description: input.description ?? null,
@@ -106,14 +106,19 @@ const writeData = (input: ComboOfferInput) => ({
   regularPrice: input.regularPrice,
   offerPrice: input.offerPrice,
   isActive: input.isActive,
-  items: { create: input.items },
-  properties: { create: input.properties.map((p, sortOrder) => ({ ...p, sortOrder })) },
 });
 
 export async function create(deps: ComboDeps, actor: Actor, input: ComboOfferInput) {
   await validate(deps.prisma, input);
   try {
-    const row = await deps.prisma.comboOffer.create({ data: writeData(input), select });
+    const row = await deps.prisma.comboOffer.create({
+      data: {
+        ...writeFields(input),
+        items: { create: input.items },
+        properties: { create: input.properties.map((p, sortOrder) => ({ ...p, sortOrder })) },
+      },
+      select,
+    });
     await recordAudit(deps.prisma, actor, {
       action: 'combo_offer.create',
       entityType: 'combo_offer',
@@ -134,7 +139,24 @@ export async function update(deps: ComboDeps, actor: Actor, id: string, input: C
     const row = await deps.prisma.$transaction(async (tx) => {
       await tx.comboOfferItem.deleteMany({ where: { comboOfferId: id } });
       await tx.comboOfferProperty.deleteMany({ where: { comboOfferId: id } });
-      const updated = await tx.comboOffer.update({ where: { id }, data: writeData(input), select });
+      await tx.comboOffer.update({
+        where: { id },
+        data: writeFields(input),
+        select: { id: true },
+      });
+      await tx.comboOfferItem.createMany({
+        data: input.items.map((item) => ({ comboOfferId: id, ...item })),
+      });
+      if (input.properties.length) {
+        await tx.comboOfferProperty.createMany({
+          data: input.properties.map((property, sortOrder) => ({
+            comboOfferId: id,
+            ...property,
+            sortOrder,
+          })),
+        });
+      }
+      const row = await tx.comboOffer.findUniqueOrThrow({ where: { id }, select });
       await recordAudit(tx, actor, {
         action: 'combo_offer.update',
         entityType: 'combo_offer',
@@ -142,7 +164,7 @@ export async function update(deps: ComboDeps, actor: Actor, id: string, input: C
         before,
         after: input,
       });
-      return updated;
+      return row;
     });
     return dto(row, deps.publicMediaUrl);
   } catch (error) {

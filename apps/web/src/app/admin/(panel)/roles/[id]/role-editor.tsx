@@ -7,6 +7,7 @@ import { Alert, Button, Card, Field, Input } from '@/components/ui';
 import { api } from '@/lib/api-client';
 import type { Permission, Role } from '@/lib/admin-types';
 import { ApiError, type Status } from '@/lib/api-types';
+import { toast } from '@/components/toast';
 
 const errorText = (err: unknown) =>
   err instanceof ApiError ? err.message : 'Something went wrong';
@@ -22,10 +23,10 @@ export function RoleEditor({ role, permissions }: { role: Role; permissions: Per
     setStatus(null);
     try {
       await action();
-      setStatus({ tone: 'success', text: success });
+      toast(success);
       router.refresh();
     } catch (err) {
-      setStatus({ tone: 'error', text: errorText(err) });
+      toast(errorText(err), 'error');
     } finally {
       setBusy(false);
     }
@@ -55,7 +56,7 @@ export function RoleEditor({ role, permissions }: { role: Role; permissions: Per
       router.push('/admin/roles');
       router.refresh();
     } catch (err) {
-      setStatus({ tone: 'error', text: errorText(err) });
+      toast(errorText(err), 'error');
       setBusy(false);
     }
   }

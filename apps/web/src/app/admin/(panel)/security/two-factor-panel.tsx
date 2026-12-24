@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import QRCode from 'qrcode';
 import { useState, type FormEvent } from 'react';
 import { Alert, Badge, Button, Card, Field, Input } from '@/components/ui';
+import { toast } from '@/components/toast';
 import { adminAuthClient } from '@/lib/auth-client';
 import type { Status } from '@/lib/api-types';
 
@@ -21,7 +22,7 @@ export function TwoFactorPanel({ enabled, issuer }: { enabled: boolean; issuer: 
   const [busy, setBusy] = useState(false);
 
   const fail = (text: string) => {
-    setStatus({ tone: 'error', text });
+    toast(text, 'error');
     setBusy(false);
   };
 
@@ -58,10 +59,7 @@ export function TwoFactorPanel({ enabled, issuer }: { enabled: boolean; issuer: 
     if (error) return fail('That code is not valid. Check the time on your phone and try again.');
     setSetup(null);
     setBusy(false);
-    setStatus({
-      tone: 'success',
-      text: 'Two-factor authentication is on. You will need a code each time you sign in.',
-    });
+    toast('Two-factor authentication is on. You will need a code each time you sign in.');
     router.refresh();
   }
 
@@ -76,7 +74,7 @@ export function TwoFactorPanel({ enabled, issuer }: { enabled: boolean; issuer: 
         error.status === 400 ? 'Wrong password.' : error.message || 'Could not turn it off.',
       );
     setBusy(false);
-    setStatus({ tone: 'success', text: 'Two-factor authentication is off.' });
+    toast('Two-factor authentication is off.');
     router.refresh();
   }
 

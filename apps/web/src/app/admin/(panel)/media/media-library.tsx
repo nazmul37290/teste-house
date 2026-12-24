@@ -41,14 +41,11 @@ export function MediaLibrary({
     setStatus(null);
     try {
       await action();
-      setStatus({ tone: 'success', text: success });
+      toast(success);
       setEditing(null);
       router.refresh();
     } catch (err) {
-      setStatus({
-        tone: 'error',
-        text: err instanceof ApiError ? err.message : 'Something went wrong',
-      });
+      toast(err instanceof ApiError ? err.message : 'Something went wrong', 'error');
     }
   }
 

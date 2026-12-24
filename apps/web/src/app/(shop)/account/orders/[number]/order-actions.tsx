@@ -6,6 +6,7 @@ import { Alert, Button } from '@/components/ui';
 import { api } from '@/lib/api-client';
 import { ApiError, type Status } from '@/lib/api-types';
 import { cartApi, openCartDrawer } from '@/lib/cart-client';
+import { toast } from '@/components/toast';
 
 /** Invoice download, reorder, and cancel (only while PENDING or CONFIRMED; the API decides). */
 export function OrderActions({
@@ -25,10 +26,7 @@ export function OrderActions({
     try {
       await action();
     } catch (err) {
-      setStatus({
-        tone: 'error',
-        text: err instanceof ApiError ? err.message : 'Something went wrong.',
-      });
+      toast(err instanceof ApiError ? err.message : 'Something went wrong.', 'error');
     } finally {
       setBusy(false);
     }
@@ -41,12 +39,12 @@ export function OrderActions({
         { method: 'POST', body: {} },
       );
       await cartApi.refresh();
-      setStatus({
-        tone: r.added ? 'success' : 'error',
-        text: r.added
+      toast(
+        r.added
           ? `Added to your cart.${r.skipped.length ? ` Not available now: ${r.skipped.join(', ')}.` : ''}`
           : 'None of these items can be ordered right now.',
-      });
+        r.added ? 'success' : 'error',
+      );
       if (r.added) openCartDrawer();
     });
 
@@ -54,7 +52,7 @@ export function OrderActions({
     if (!window.confirm(`Cancel order ${orderNumber}?`)) return;
     void run(async () => {
       await api(`/me/orders/${orderNumber}/cancel`, { method: 'POST', body: {} });
-      setStatus({ tone: 'success', text: 'Your order is cancelled.' });
+      toast('Your order is cancelled.');
       router.refresh();
     });
   };

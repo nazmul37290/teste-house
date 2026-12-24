@@ -7,6 +7,7 @@ import { Alert, Button, Card, Field, Input, Select } from '@/components/ui';
 import { api } from '@/lib/api-client';
 import type { Role, StaffMember } from '@/lib/admin-types';
 import { ApiError, type Status } from '@/lib/api-types';
+import { toast } from '@/components/toast';
 
 export function StaffEditor({
   member,
@@ -30,13 +31,10 @@ export function StaffEditor({
     setStatus(null);
     try {
       await action();
-      setStatus({ tone: 'success', text: success });
+      toast(success);
       router.refresh();
     } catch (err) {
-      setStatus({
-        tone: 'error',
-        text: err instanceof ApiError ? err.message : 'Something went wrong',
-      });
+      toast(err instanceof ApiError ? err.message : 'Something went wrong', 'error');
     } finally {
       setBusy(false);
     }

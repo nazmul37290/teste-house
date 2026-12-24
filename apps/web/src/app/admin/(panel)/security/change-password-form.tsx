@@ -3,6 +3,7 @@
 import { ADMIN_PASSWORD_MIN_LENGTH } from '@shop/shared';
 import { useState, type FormEvent } from 'react';
 import { Alert, Button, Card, Field, Input } from '@/components/ui';
+import { toast } from '@/components/toast';
 import { adminAuthClient } from '@/lib/auth-client';
 import type { Status } from '@/lib/api-types';
 
@@ -16,7 +17,7 @@ export function ChangePasswordForm() {
     const form = new FormData(formEl);
     const newPassword = String(form.get('newPassword'));
     if (newPassword !== String(form.get('confirm'))) {
-      return setStatus({ tone: 'error', text: 'The new passwords do not match.' });
+      return toast('The new passwords do not match.', 'error');
     }
     setBusy(true);
     setStatus(null);
@@ -27,16 +28,15 @@ export function ChangePasswordForm() {
     });
     setBusy(false);
     if (error) {
-      return setStatus({
-        tone: 'error',
-        text:
-          error.status === 400
-            ? 'Your current password is wrong, or the new one is too short.'
-            : error.message || 'Could not change the password.',
-      });
+      return toast(
+        error.status === 400
+          ? 'Your current password is wrong, or the new one is too short.'
+          : error.message || 'Could not change the password.',
+        'error',
+      );
     }
     formEl.reset();
-    setStatus({ tone: 'success', text: 'Password changed. Other devices have been signed out.' });
+    toast('Password changed. Other devices have been signed out.');
   }
 
   return (

@@ -6,6 +6,7 @@ import { Alert, Button, Field, Input } from '@/components/ui';
 import { api } from '@/lib/api-client';
 import { ApiError, type Status } from '@/lib/api-types';
 import { customerAuthClient } from '@/lib/auth-client';
+import { toast } from '@/components/toast';
 
 export function ProfileForm({ name }: { name: string }) {
   const router = useRouter();
@@ -20,10 +21,10 @@ export function ProfileForm({ name }: { name: string }) {
         method: 'PATCH',
         body: { name: String(new FormData(e.currentTarget).get('name')).trim() },
       });
-      setStatus({ tone: 'success', text: 'Name saved.' });
+      toast('Name saved.');
       router.refresh();
     } catch (err) {
-      setStatus({ tone: 'error', text: err instanceof ApiError ? err.message : 'Could not save.' });
+      toast(err instanceof ApiError ? err.message : 'Could not save.', 'error');
     } finally {
       setBusy(false);
     }
@@ -53,7 +54,7 @@ export function ChangePasswordForm() {
     const form = new FormData(formEl);
     const newPassword = String(form.get('newPassword'));
     if (newPassword !== String(form.get('confirm'))) {
-      setStatus({ tone: 'error', text: 'The new passwords do not match.' });
+      toast('The new passwords do not match.', 'error');
       return;
     }
     setBusy(true);
@@ -64,17 +65,16 @@ export function ChangePasswordForm() {
     });
     setBusy(false);
     if (error) {
-      setStatus({
-        tone: 'error',
-        text:
-          error.status === 400 || error.status === 401
-            ? 'Your current password is not right, or the new one is too short (at least 8 characters).'
-            : 'Could not change the password.',
-      });
+      toast(
+        error.status === 400 || error.status === 401
+          ? 'Your current password is not right, or the new one is too short (at least 8 characters).'
+          : 'Could not change the password.',
+        'error',
+      );
       return;
     }
     formEl.reset();
-    setStatus({ tone: 'success', text: 'Password changed. Other devices were signed out.' });
+    toast('Password changed. Other devices were signed out.');
   }
 
   return (

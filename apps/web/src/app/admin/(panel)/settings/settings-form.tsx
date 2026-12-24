@@ -6,6 +6,7 @@ import { MAINTENANCE_MESSAGE_MAX, type StoreMode } from '@shop/shared';
 import { Alert, Button, Card, Field, Input, Select, Textarea } from '@/components/ui';
 import { api } from '@/lib/api-client';
 import { ApiError, type Status } from '@/lib/api-types';
+import { toast } from '@/components/toast';
 import { LogoField } from './logo-field';
 
 /** Keys and rules come from packages/shared/src/settings.ts; the API validates every value. */
@@ -63,22 +64,13 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
     setError(null);
     try {
       await api('/admin/settings', { method: 'PUT', body });
-      setStatus({
-        tone: 'success',
-        text: 'Settings saved. The storefront shows them within a minute.',
-      });
+      toast('Settings saved. The storefront shows them within a minute.');
       router.refresh();
     } catch (err) {
       const apiErr =
         err instanceof ApiError ? err : new ApiError(500, 'INTERNAL_ERROR', 'Something went wrong');
       setError(apiErr);
-      setStatus({
-        tone: 'error',
-        text:
-          apiErr.code === 'VALIDATION_ERROR'
-            ? 'Please fix the highlighted fields.'
-            : apiErr.message,
-      });
+      toast(apiErr.message, 'error');
     } finally {
       setBusy(false);
     }
