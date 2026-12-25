@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ShopImage } from '@/components/shop/shop-image';
+import { ComboOfferBuyBox } from '@/components/shop/combo-offer-buy-box';
 import { formatTaka } from '@/lib/money';
 import { getComboOffers } from '@/lib/storefront';
 
@@ -43,6 +44,7 @@ export default async function ComboOfferPage({ params }: { params: Promise<{ slu
           {offer.description ? (
             <p className="whitespace-pre-line text-ink-muted">{offer.description}</p>
           ) : null}
+          <ComboOfferBuyBox comboOfferId={offer.id} />
           <h2 className="font-display text-xl text-petrol">Products included</h2>
           <ul className="space-y-2">
             {offer.items.map((item) => (

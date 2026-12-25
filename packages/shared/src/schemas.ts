@@ -28,6 +28,10 @@ export const orderItemInput = z.strictObject({
   variantId: z.uuid(),
   quantity: z.number().int().min(1).max(1000),
 });
+export const checkoutItemInput = z.union([
+  orderItemInput,
+  z.strictObject({ comboOfferId: z.uuid(), quantity: z.number().int().min(1).max(1000) }),
+]);
 
 /** Address fields shared by order addresses and saved customer addresses. */
 const addressFields = {
@@ -89,7 +93,7 @@ export const contactInput = z.strictObject({
 /** `expectedGrandTotal` is compared with the server result only; it is never used as a price. */
 export const createOrderSchema = z
   .strictObject({
-    items: z.array(orderItemInput).min(1).max(100),
+    items: z.array(checkoutItemInput).min(1).max(100),
     couponCode: z.string().trim().toUpperCase().max(40).optional(),
     contact: contactInput,
     address: addressInput.optional(),
@@ -105,10 +109,15 @@ export const createOrderSchema = z
     message: 'Provide either address or addressId',
     path: ['address'],
   })
-  .refine((v) => new Set(v.items.map((i) => i.variantId)).size === v.items.length, {
-    message: 'Each item may appear only once',
-    path: ['items'],
-  });
+  .refine(
+    (v) =>
+      new Set(v.items.map((i) => ('variantId' in i ? `v:${i.variantId}` : `c:${i.comboOfferId}`)))
+        .size === v.items.length,
+    {
+      message: 'Each item may appear only once',
+      path: ['items'],
+    },
+  );
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 

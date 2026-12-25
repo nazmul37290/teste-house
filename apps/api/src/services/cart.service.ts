@@ -68,9 +68,37 @@ export async function mergeGuestCart(prisma: Db, guestCartId: string, customerCa
   await prisma.$transaction(async (tx) => {
     const guestItems = await tx.cartItem.findMany({
       where: { cartId: guestCartId },
-      select: { variantId: true, quantity: true, variant: { select: { stockQty: true } } },
+      select: {
+        variantId: true,
+        comboOfferId: true,
+        quantity: true,
+        variant: { select: { stockQty: true } },
+      },
     });
     for (const item of guestItems) {
+      if (item.comboOfferId) {
+        const existing = await tx.cartItem.findUnique({
+          where: {
+            cartId_comboOfferId: { cartId: customerCartId, comboOfferId: item.comboOfferId },
+          },
+          select: { quantity: true },
+        });
+        await tx.cartItem.upsert({
+          where: {
+            cartId_comboOfferId: { cartId: customerCartId, comboOfferId: item.comboOfferId },
+          },
+          create: {
+            cartId: customerCartId,
+            comboOfferId: item.comboOfferId,
+            quantity: item.quantity,
+          },
+          update: {
+            quantity: Math.min((existing?.quantity ?? 0) + item.quantity, MAX_CART_LINE_QUANTITY),
+          },
+        });
+        continue;
+      }
+      if (!item.variantId || !item.variant) continue;
       const existing = await tx.cartItem.findUnique({
         where: { cartId_variantId: { cartId: customerCartId, variantId: item.variantId } },
         select: { quantity: true },
@@ -92,6 +120,30 @@ export async function mergeGuestCart(prisma: Db, guestCartId: string, customerCa
 const itemSelect = {
   id: true,
   quantity: true,
+  comboOffer: {
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+      regularPrice: true,
+      offerPrice: true,
+      isActive: true,
+      image: { select: { path: true, altText: true, width: true, height: true } },
+      items: {
+        select: {
+          quantity: true,
+          variant: {
+            select: {
+              id: true,
+              stockQty: true,
+              isActive: true,
+              product: { select: { status: true, deletedAt: true } },
+            },
+          },
+        },
+      },
+    },
+  },
   variant: {
     select: {
       id: true,
@@ -123,7 +175,7 @@ const itemSelect = {
 } as const;
 
 type ItemRow = Prisma.CartItemGetPayload<{ select: typeof itemSelect }>;
-type Variant = ItemRow['variant'];
+type Variant = NonNullable<ItemRow['variant']>;
 
 export type CartProblem = 'UNAVAILABLE' | 'OUT_OF_STOCK' | 'NOT_ENOUGH_STOCK';
 
@@ -140,11 +192,48 @@ function problemOf(v: Variant, quantity: number): CartProblem | null {
 }
 
 function toLine(item: ItemRow, base: string) {
+  if (item.comboOffer) {
+    const offer = item.comboOffer;
+    const componentMax = offer.items.reduce((max, component) => {
+      const v = component.variant;
+      if (!v.isActive || v.product.status !== 'ACTIVE' || v.product.deletedAt) return 0;
+      return Math.min(max, Math.floor(v.stockQty / component.quantity));
+    }, MAX_CART_LINE_QUANTITY);
+    const maxQuantity = Math.max(0, componentMax);
+    const problem =
+      !offer.isActive || !offer.items.length
+        ? 'UNAVAILABLE'
+        : maxQuantity <= 0
+          ? 'OUT_OF_STOCK'
+          : item.quantity > maxQuantity
+            ? 'NOT_ENOUGH_STOCK'
+            : null;
+    return {
+      id: item.id,
+      variantId: offer.items[0]?.variant.id ?? '',
+      comboOfferId: offer.id,
+      productName: offer.title,
+      productSlug: offer.slug,
+      sku: `COMBO-${offer.slug}`,
+      brand: null,
+      category: null,
+      variantName: 'Combo offer',
+      image: offer.image ? imageOf(base, offer.image) : null,
+      unitPrice: offer.offerPrice.toFixed(2),
+      regularPrice: offer.regularPrice.toFixed(2),
+      quantity: item.quantity,
+      lineTotal: formatPaisa(parsePaisa(offer.offerPrice.toFixed(2)) * item.quantity),
+      maxQuantity,
+      problem,
+    };
+  }
   const v = item.variant;
+  if (!v) throw new Error('Cart item has no product or combo offer');
   const unit = parsePaisa((v.salePrice ?? v.price).toFixed(2));
   const media = v.product.images[0]?.media;
   return {
     id: item.id,
+    comboOfferId: null,
     variantId: v.id,
     sku: v.sku,
     productName: v.product.name,
@@ -236,12 +325,74 @@ export async function addItem(prisma: Db, cartId: string, input: AddCartItemInpu
   await touch(prisma, cartId);
 }
 
+export async function addComboOffer(
+  prisma: Db,
+  cartId: string,
+  comboOfferId: string,
+  quantity: number,
+) {
+  const offer = await prisma.comboOffer.findFirst({
+    where: {
+      id: comboOfferId,
+      isActive: true,
+      items: {
+        some: {},
+        every: { variant: { isActive: true, product: { status: 'ACTIVE', deletedAt: null } } },
+      },
+    },
+    select: {
+      id: true,
+      items: { select: { quantity: true, variant: { select: { stockQty: true } } } },
+    },
+  });
+  if (!offer || !offer.items.length)
+    throw businessRule('UNAVAILABLE', 'This combo offer is not available');
+  const max = Math.min(
+    MAX_CART_LINE_QUANTITY,
+    ...offer.items.map((item) => Math.floor(item.variant.stockQty / item.quantity)),
+  );
+  if (max < 1) throw businessRule('OUT_OF_STOCK', 'This combo offer is out of stock');
+  const where = { cartId_comboOfferId: { cartId, comboOfferId } };
+  const existing = await prisma.cartItem.findUnique({ where, select: { quantity: true } });
+  const next = (existing?.quantity ?? 0) + quantity;
+  if (next > max)
+    throw new AppError('BUSINESS_RULE', `You can have up to ${max} of this combo offer`);
+  if (!existing && (await prisma.cartItem.count({ where: { cartId } })) >= MAX_CART_LINES)
+    throw businessRule('CART_FULL', `A cart can hold up to ${MAX_CART_LINES} different items`);
+  await prisma.cartItem.upsert({
+    where,
+    create: { cartId, comboOfferId, quantity: next },
+    update: { quantity: next },
+  });
+  await touch(prisma, cartId);
+}
+
 /** 404 for an item of another cart, so ids from other people reveal nothing. */
 async function ownItem(prisma: Db, cartId: string | null, itemId: string) {
   const item = cartId
     ? await prisma.cartItem.findFirst({
         where: { id: itemId, cartId },
-        select: { id: true, variant: { select: { stockQty: true } } },
+        select: {
+          id: true,
+          variant: { select: { stockQty: true } },
+          comboOffer: {
+            select: {
+              isActive: true,
+              items: {
+                select: {
+                  quantity: true,
+                  variant: {
+                    select: {
+                      stockQty: true,
+                      isActive: true,
+                      product: { select: { status: true, deletedAt: true } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
       })
     : null;
   if (!item) throw new AppError('NOT_FOUND', 'Cart item not found');
@@ -255,7 +406,18 @@ export async function setQuantity(
   quantity: number,
 ) {
   const item = await ownItem(prisma, cartId, itemId);
-  enoughStock(item.variant, quantity);
+  if (item.variant) enoughStock(item.variant, quantity);
+  else if (
+    !item.comboOffer?.isActive ||
+    item.comboOffer.items.some(
+      (part) =>
+        !part.variant.isActive ||
+        part.variant.product.status !== 'ACTIVE' ||
+        part.variant.product.deletedAt ||
+        part.variant.stockQty < part.quantity * quantity,
+    )
+  )
+    throw businessRule('OUT_OF_STOCK', 'This combo offer does not have enough stock');
   await prisma.cartItem.update({ where: { id: item.id }, data: { quantity } });
   await touch(prisma, cartId!);
 }

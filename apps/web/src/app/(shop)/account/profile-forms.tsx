@@ -2,15 +2,14 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, Field, Input } from '@/components/ui';
+import { Button, Field, Input } from '@/components/ui';
 import { api } from '@/lib/api-client';
-import { ApiError, type Status } from '@/lib/api-types';
+import { ApiError } from '@/lib/api-types';
 import { customerAuthClient } from '@/lib/auth-client';
 import { toast } from '@/components/toast';
 
 export function ProfileForm({ name }: { name: string }) {
   const router = useRouter();
-  const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -32,7 +31,6 @@ export function ProfileForm({ name }: { name: string }) {
 
   return (
     <form onSubmit={onSubmit} className="space-y-3">
-      {status ? <Alert tone={status.tone}>{status.text}</Alert> : null}
       <Field label="Name" htmlFor="p-name">
         <Input id="p-name" name="name" required minLength={2} maxLength={100} defaultValue={name} />
       </Field>
@@ -45,7 +43,6 @@ export function ProfileForm({ name }: { name: string }) {
 
 /** Better Auth's change-password; other devices are signed out. */
 export function ChangePasswordForm() {
-  const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -79,7 +76,6 @@ export function ChangePasswordForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-3">
-      {status ? <Alert tone={status.tone}>{status.text}</Alert> : null}
       <Field label="Current password" htmlFor="pw-current">
         <Input
           id="pw-current"

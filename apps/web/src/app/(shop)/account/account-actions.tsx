@@ -2,10 +2,9 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, Field, Input } from '@/components/ui';
+import { Button, Field, Input } from '@/components/ui';
 import { customerAuthClient } from '@/lib/auth-client';
 import { resetWishlist } from '@/lib/wishlist-client';
-import type { Status } from '@/lib/api-types';
 import { toast } from '@/components/toast';
 
 /**
@@ -20,7 +19,6 @@ export function AccountActions({
   emailVerified: boolean;
 }) {
   const router = useRouter();
-  const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
 
   async function resend() {
@@ -66,7 +64,6 @@ export function AccountActions({
 
   return (
     <div className="space-y-6">
-      {status ? <Alert tone={status.tone}>{status.text}</Alert> : null}
       {email && !emailVerified ? (
         <Button variant="secondary" disabled={busy} onClick={resend}>
           Resend verification email

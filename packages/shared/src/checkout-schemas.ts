@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { BD_GEO } from './bd-geo';
 import { moneySchema } from './catalog-schemas';
 import { parsePaisa } from './money';
-import { orderItemInput, phoneSchema } from './schemas';
+import { checkoutItemInput, phoneSchema } from './schemas';
 
 /** All district names (delivery zones list districts; the address form picks one). */
 export const BD_DISTRICTS: readonly string[] = Object.values(BD_GEO)
@@ -180,7 +180,7 @@ export type AddCartItemInput = z.output<typeof addCartItemSchema>;
  */
 export const checkoutQuoteSchema = z
   .strictObject({
-    items: z.array(orderItemInput).min(1).max(100),
+    items: z.array(checkoutItemInput).min(1).max(100),
     couponCode: z.string().trim().toUpperCase().max(40).optional(),
     district: z
       .string()
@@ -194,10 +194,15 @@ export const checkoutQuoteSchema = z
     message: 'Provide either district or addressId',
     path: ['district'],
   })
-  .refine((v) => new Set(v.items.map((i) => i.variantId)).size === v.items.length, {
-    message: 'Each item may appear only once',
-    path: ['items'],
-  });
+  .refine(
+    (v) =>
+      new Set(v.items.map((i) => ('variantId' in i ? `v:${i.variantId}` : `c:${i.comboOfferId}`)))
+        .size === v.items.length,
+    {
+      message: 'Each item may appear only once',
+      path: ['items'],
+    },
+  );
 export type CheckoutQuoteInput = z.output<typeof checkoutQuoteSchema>;
 
 export const ORDER_NUMBER_PATTERN = /^ORD-\d{6,}$/;

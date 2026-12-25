@@ -50,9 +50,15 @@ const money = (p: Paisa) => formatPaisa(p);
 
 // Lines ------------------------------------------------------------------------------------------
 
-async function loadLines(db: Tx, items: { variantId: string; quantity: number }[]) {
+async function loadLines(db: Tx, items: CheckoutQuoteInput['items']) {
+  const regular = items.filter(
+    (item): item is Extract<typeof item, { variantId: string }> => 'variantId' in item,
+  );
+  const combos = items.filter(
+    (item): item is Extract<typeof item, { comboOfferId: string }> => 'comboOfferId' in item,
+  );
   const variants = await db.productVariant.findMany({
-    where: { id: { in: items.map((i) => i.variantId) } },
+    where: { id: { in: regular.map((i) => i.variantId) } },
     select: {
       id: true,
       sku: true,
@@ -66,6 +72,7 @@ async function loadLines(db: Tx, items: { variantId: string; quantity: number }[
         select: {
           id: true,
           name: true,
+          slug: true,
           status: true,
           deletedAt: true,
           images: {
@@ -78,7 +85,8 @@ async function loadLines(db: Tx, items: { variantId: string; quantity: number }[
     },
   });
   const byId = new Map(variants.map((v) => [v.id, v]));
-  const unavailable = items.filter((i) => {
+  const stockAvailable = new Map(variants.map((v) => [v.id, v.stockQty]));
+  const unavailable = regular.filter((i) => {
     const v = byId.get(i.variantId);
     return !v || !v.isActive || v.product.status !== 'ACTIVE' || v.product.deletedAt !== null;
   });
@@ -87,9 +95,119 @@ async function loadLines(db: Tx, items: { variantId: string; quantity: number }[
       { reason: 'UNAVAILABLE', variantIds: unavailable.map((i) => i.variantId) },
     ]);
   }
-  const short = items.filter((i) => byId.get(i.variantId)!.stockQty < i.quantity);
+  const short = regular.filter((i) => byId.get(i.variantId)!.stockQty < i.quantity);
   if (short.length) throw outOfStock(short.map((i) => i.variantId));
-  return items.map((i) => ({ ...i, variant: byId.get(i.variantId)! }));
+  const lines = regular.map((i) => ({
+    ...i,
+    variant: byId.get(i.variantId)!,
+    comboOfferId: null as string | null,
+    stockComponents: [{ variantId: i.variantId, quantity: i.quantity }],
+  }));
+  if (combos.length) {
+    const offers = await db.comboOffer.findMany({
+      where: { id: { in: combos.map((i) => i.comboOfferId) }, isActive: true },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        regularPrice: true,
+        offerPrice: true,
+        image: { select: { path: true } },
+        items: {
+          select: {
+            quantity: true,
+            variant: {
+              select: {
+                id: true,
+                sku: true,
+                name: true,
+                price: true,
+                salePrice: true,
+                stockQty: true,
+                isActive: true,
+                weightGrams: true,
+                product: {
+                  select: {
+                    id: true,
+                    name: true,
+                    slug: true,
+                    status: true,
+                    deletedAt: true,
+                    images: {
+                      where: { isPrimary: true },
+                      take: 1,
+                      select: { media: { select: { path: true } } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    const offerById = new Map(offers.map((offer) => [offer.id, offer]));
+    for (const input of combos) {
+      const offer = offerById.get(input.comboOfferId);
+      if (
+        !offer ||
+        !offer.items.length ||
+        offer.items.some(
+          (part) =>
+            !part.variant.isActive ||
+            part.variant.product.status !== 'ACTIVE' ||
+            part.variant.product.deletedAt,
+        )
+      )
+        throw new AppError('BUSINESS_RULE', 'A combo offer in your cart is no longer available', [
+          { reason: 'UNAVAILABLE' },
+        ]);
+      const shortPart = offer.items.find(
+        (part) => part.variant.stockQty < part.quantity * input.quantity,
+      );
+      for (const part of offer.items) stockAvailable.set(part.variant.id, part.variant.stockQty);
+      if (shortPart) throw outOfStock([shortPart.variant.id]);
+      const first = offer.items[0]!.variant;
+      const weight = offer.items.reduce(
+        (sum, part) => sum + (part.variant.weightGrams ?? 0) * part.quantity,
+        0,
+      );
+      lines.push({
+        variantId: first.id,
+        quantity: input.quantity,
+        variant: {
+          ...first,
+          sku: `COMBO-${offer.slug}`,
+          name: 'Combo offer',
+          price: offer.regularPrice,
+          salePrice: offer.offerPrice,
+          weightGrams: weight || null,
+          product: {
+            ...first.product,
+            name: offer.title,
+            slug: offer.slug,
+            images: offer.image ? [{ media: offer.image }] : first.product.images,
+          },
+        },
+        comboOfferId: offer.id,
+        stockComponents: offer.items.map((part) => ({
+          variantId: part.variant.id,
+          quantity: part.quantity * input.quantity,
+        })),
+      });
+    }
+  }
+  const required = new Map<string, number>();
+  for (const line of lines) {
+    for (const component of line.stockComponents) {
+      required.set(component.variantId, (required.get(component.variantId) ?? 0) + component.quantity);
+    }
+  }
+  const combinedShort = [...required].find(
+    ([variantId, quantity]) => quantity > (stockAvailable.get(variantId) ?? 0),
+  );
+  if (combinedShort) throw outOfStock([combinedShort[0]]);
+  return lines;
 }
 type Line = Awaited<ReturnType<typeof loadLines>>[number];
 
@@ -289,6 +407,7 @@ function breakdown(lines: Line[], totals: PricingResult, zone: Zone) {
       productName: lines[i]!.variant.product.name,
       variantName: lines[i]!.variant.name,
       sku: lines[i]!.variant.sku,
+      ...(lines[i]!.comboOfferId ? { comboOfferId: lines[i]!.comboOfferId } : {}),
       quantity: t.quantity,
       listPrice: money(t.listPrice),
       unitPrice: money(t.unitPrice),
@@ -423,7 +542,7 @@ export async function placeOrder(deps: OrderDeps, ctx: PlaceOrderContext, input:
     input.contact.email ??
     (customer && !isPlaceholderEmail(customer.email) ? customer.email : null);
 
-  let created: { id: string; variantIds: string[] };
+  let created: { id: string; variantIds: string[]; comboOfferIds: string[] };
   try {
     created = await deps.prisma.$transaction(async (tx) => {
       const address = await shippingAddress(tx, input, customer);
@@ -513,6 +632,7 @@ export async function placeOrder(deps: OrderDeps, ctx: PlaceOrderContext, input:
               const v = lines[i]!.variant;
               return {
                 variantId: t.variantId,
+                comboOfferId: lines[i]!.comboOfferId,
                 productName: v.product.name,
                 variantName: v.name,
                 sku: v.sku,
@@ -523,6 +643,13 @@ export async function placeOrder(deps: OrderDeps, ctx: PlaceOrderContext, input:
                 lineTotal: money(t.lineTotal),
                 discountAmount: money(t.discountAmount),
                 weightGrams: v.weightGrams,
+                ...(lines[i]!.comboOfferId
+                  ? {
+                      components: {
+                        create: lines[i]!.stockComponents.map((component) => component),
+                      },
+                    }
+                  : {}),
               };
             }),
           },
@@ -539,7 +666,8 @@ export async function placeOrder(deps: OrderDeps, ctx: PlaceOrderContext, input:
       });
 
       // Stock: one conditional update per line, in a fixed order so concurrent orders never deadlock.
-      for (const line of [...lines].sort((a, b) => a.variantId.localeCompare(b.variantId))) {
+      const stockLines = lines.flatMap((line) => line.stockComponents);
+      for (const line of stockLines.sort((a, b) => a.variantId.localeCompare(b.variantId))) {
         const balance = await changeStock(tx, line.variantId, -line.quantity);
         if (balance === null) throw outOfStock([line.variantId]);
         await tx.stockMovement.create({
@@ -555,11 +683,28 @@ export async function placeOrder(deps: OrderDeps, ctx: PlaceOrderContext, input:
       }
       // Popularity for "best sellers" sorting.
       const perProduct = new Map<string, number>();
-      for (const l of lines)
-        perProduct.set(
-          l.variant.product.id,
-          (perProduct.get(l.variant.product.id) ?? 0) + l.quantity,
-        );
+      for (const l of lines) {
+        if (l.comboOfferId) {
+          const componentIds = l.stockComponents.map((part) => part.variantId);
+          const components = await tx.productVariant.findMany({
+            where: { id: { in: componentIds } },
+            select: { id: true, productId: true },
+          });
+          for (const component of components) {
+            const quantity =
+              l.stockComponents.find((part) => part.variantId === component.id)?.quantity ?? 0;
+            perProduct.set(
+              component.productId,
+              (perProduct.get(component.productId) ?? 0) + quantity,
+            );
+          }
+        } else {
+          perProduct.set(
+            l.variant.product.id,
+            (perProduct.get(l.variant.product.id) ?? 0) + l.quantity,
+          );
+        }
+      }
       for (const [productId, qty] of perProduct) {
         await tx.product.update({
           where: { id: productId },
@@ -582,7 +727,11 @@ export async function placeOrder(deps: OrderDeps, ctx: PlaceOrderContext, input:
           },
         });
       }
-      return { id: order.id, variantIds: lines.map((l) => l.variantId) };
+      return {
+        id: order.id,
+        variantIds: [...new Set(stockLines.map((line) => line.variantId))],
+        comboOfferIds: lines.flatMap((line) => (line.comboOfferId ? [line.comboOfferId] : [])),
+      };
     });
   } catch (err) {
     // A concurrent request with the same key won the race: answer with its order.
@@ -621,7 +770,7 @@ async function existingOrder(
 async function afterOrderPlaced(
   deps: OrderDeps,
   ctx: PlaceOrderContext,
-  created: { id: string; variantIds: string[] },
+  created: { id: string; variantIds: string[]; comboOfferIds: string[] },
 ) {
   const safely = async (what: string, fn: () => Promise<unknown>) => {
     try {
@@ -635,7 +784,13 @@ async function afterOrderPlaced(
   if (ctx.cartId) {
     await safely('cart cleanup', () =>
       deps.prisma.cartItem.deleteMany({
-        where: { cartId: ctx.cartId!, variantId: { in: created.variantIds } },
+        where: {
+          cartId: ctx.cartId!,
+          OR: [
+            { variantId: { in: created.variantIds } },
+            { comboOfferId: { in: created.comboOfferIds } },
+          ],
+        },
       }),
     );
   }
@@ -740,6 +895,7 @@ const viewSelect = {
   items: {
     select: {
       variantId: true,
+      comboOfferId: true,
       productName: true,
       variantName: true,
       sku: true,

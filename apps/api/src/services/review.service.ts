@@ -120,7 +120,11 @@ export async function publicReviews(deps: ReviewDeps, slug: string, page: number
 /** The newest delivered order item of this product for this customer, if any. */
 async function deliveredItem(db: Db | Tx, customerId: string, productId: string) {
   return db.orderItem.findFirst({
-    where: { variant: { productId }, order: { customerId, status: 'DELIVERED' } },
+    where: {
+      components: { none: {} },
+      variant: { productId },
+      order: { customerId, status: 'DELIVERED' },
+    },
     select: { id: true },
     orderBy: { order: { deliveredAt: 'desc' } },
   });
@@ -285,6 +289,7 @@ export async function myReviews(prisma: Db, customerId: string) {
 export async function toReview(prisma: Db, customerId: string) {
   const items = await prisma.orderItem.findMany({
     where: {
+      components: { none: {} },
       order: { customerId, status: 'DELIVERED' },
       variant: { product: { deletedAt: null, reviews: { none: { customerId } } } },
     },

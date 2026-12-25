@@ -9,6 +9,7 @@ import type { ShopImage } from './storefront-types';
 export type CartLine = {
   id: string;
   variantId: string;
+  comboOfferId: string | null;
   sku: string;
   productName: string;
   productSlug: string;
@@ -55,6 +56,8 @@ export const cartApi = {
   refresh: () => api<Cart>('/cart').then(broadcast),
   add: (variantId: string, quantity: number) =>
     api<Cart>('/cart/items', { method: 'POST', body: { variantId, quantity } }).then(broadcast),
+  addComboOffer: (comboOfferId: string, quantity: number) =>
+    api<Cart>('/cart/items', { method: 'POST', body: { comboOfferId, quantity } }).then(broadcast),
   setQuantity: (id: string, quantity: number) =>
     api<Cart>(`/cart/items/${id}`, { method: 'PATCH', body: { quantity } }).then(broadcast),
   remove: (id: string) => api<Cart>(`/cart/items/${id}`, { method: 'DELETE' }).then(broadcast),

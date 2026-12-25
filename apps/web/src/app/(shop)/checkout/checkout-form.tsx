@@ -93,7 +93,12 @@ export function CheckoutForm() {
   const district = savedAddress ? savedAddress.district : address.district;
 
   const items = useMemo(
-    () => (cart?.items ?? []).map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
+    () =>
+      (cart?.items ?? []).map((i) =>
+        i.comboOfferId
+          ? { comboOfferId: i.comboOfferId, quantity: i.quantity }
+          : { variantId: i.variantId, quantity: i.quantity },
+      ),
     [cart],
   );
   const itemsKey = JSON.stringify(items);

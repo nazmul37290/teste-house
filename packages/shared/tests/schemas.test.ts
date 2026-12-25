@@ -23,6 +23,28 @@ describe('createOrderSchema', () => {
     expect(r.couponCode).toBe('SAVE10');
   });
 
+  it('accepts combo offer cart lines without accepting client prices', () => {
+    expect(
+      createOrderSchema.safeParse({ ...valid, items: [{ comboOfferId: VARIANT, quantity: 2 }] })
+        .success,
+    ).toBe(true);
+    expect(
+      createOrderSchema.safeParse({
+        ...valid,
+        items: [{ comboOfferId: VARIANT, quantity: 2, unitPrice: '1.00' }],
+      }).success,
+    ).toBe(false);
+    expect(
+      createOrderSchema.safeParse({
+        ...valid,
+        items: [
+          { comboOfferId: VARIANT, quantity: 1 },
+          { comboOfferId: VARIANT, quantity: 1 },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
   it.each([
     'price',
     'unitPrice',
@@ -64,9 +86,13 @@ describe('createOrderSchema', () => {
   });
 
   it('accepts expectedGrandTotal only as a money string', () => {
-    expect(createOrderSchema.safeParse({ ...valid, expectedGrandTotal: '1660.00' }).success).toBe(true);
+    expect(createOrderSchema.safeParse({ ...valid, expectedGrandTotal: '1660.00' }).success).toBe(
+      true,
+    );
     expect(createOrderSchema.safeParse({ ...valid, expectedGrandTotal: 1660 }).success).toBe(false);
-    expect(createOrderSchema.safeParse({ ...valid, expectedGrandTotal: '16.601' }).success).toBe(false);
+    expect(createOrderSchema.safeParse({ ...valid, expectedGrandTotal: '16.601' }).success).toBe(
+      false,
+    );
   });
 });
 

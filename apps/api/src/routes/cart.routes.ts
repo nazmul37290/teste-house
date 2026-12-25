@@ -1,4 +1,10 @@
-import { addCartItemSchema, idParamSchema, updateCartItemSchema } from '@shop/shared';
+import {
+  addCartItemSchema,
+  idParamSchema,
+  MAX_CART_LINE_QUANTITY,
+  updateCartItemSchema,
+} from '@shop/shared';
+import { z } from 'zod';
 import { Router, type Request, type Response } from 'express';
 import type { Deps } from '../deps';
 import { optionalCustomer } from '../middleware/require-customer';
@@ -67,9 +73,19 @@ export function cartRouter(deps: Deps): Router {
     res.json({ data: await cart.cartView(svc, id) });
   });
   router.post('/cart/items', requireCsrfHeader, async (req, res) => {
-    const input = addCartItemSchema.parse(req.body);
+    const input = z
+      .union([
+        addCartItemSchema,
+        z.strictObject({
+          comboOfferId: z.uuid(),
+          quantity: z.number().int().min(1).max(MAX_CART_LINE_QUANTITY),
+        }),
+      ])
+      .parse(req.body);
     const id = await resolveCartId(deps, req, res, true);
-    await cart.addItem(deps.prisma, id!, input);
+    if ('comboOfferId' in input)
+      await cart.addComboOffer(deps.prisma, id!, input.comboOfferId, input.quantity);
+    else await cart.addItem(deps.prisma, id!, input);
     res.status(201).json({ data: await cart.cartView(svc, id) });
   });
   router.patch('/cart/items/:id', requireCsrfHeader, async (req, res) => {

@@ -5,7 +5,7 @@ import {
 } from '@shop/shared';
 import { AppError } from '../lib/errors';
 import type { Db } from '../lib/prisma';
-import { addItem, customerCartId } from './cart.service';
+import { addComboOffer, addItem, customerCartId } from './cart.service';
 import { orderView } from './order.service';
 import { changeOrderStatus, CUSTOMER_CANCELLABLE, type StatusDeps } from './order-status.service';
 
@@ -212,8 +212,10 @@ export async function reorder(prisma: Db, customerId: string, orderNumber: strin
     where: { orderId },
     select: {
       variantId: true,
+      comboOfferId: true,
       productName: true,
       quantity: true,
+      components: { select: { id: true } },
       variant: { select: { stockQty: true } },
     },
   });
@@ -221,6 +223,20 @@ export async function reorder(prisma: Db, customerId: string, orderNumber: strin
   const skipped: string[] = [];
   let added = 0;
   for (const item of items) {
+    if (item.comboOfferId) {
+      try {
+        await addComboOffer(prisma, cartId, item.comboOfferId, item.quantity);
+        added += 1;
+      } catch (err) {
+        if (!(err instanceof AppError)) throw err;
+        skipped.push(item.productName);
+      }
+      continue;
+    }
+    if (item.components.length) {
+      skipped.push(`${item.productName} (combo offer no longer available)`);
+      continue;
+    }
     const inCart = await prisma.cartItem.findUnique({
       where: { cartId_variantId: { cartId, variantId: item.variantId } },
       select: { quantity: true },

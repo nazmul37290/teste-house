@@ -82,7 +82,13 @@ async function applyStatus(tx: Tx, change: StatusChange) {
       paymentStatus: true,
       paymentMethod: { select: { code: true } },
       items: {
-        select: { variantId: true, quantity: true, variant: { select: { productId: true } } },
+        select: {
+          variantId: true,
+          comboOfferId: true,
+          quantity: true,
+          variant: { select: { productId: true } },
+          components: { select: { variantId: true, quantity: true, variant: { select: { productId: true } } } },
+        },
       },
     },
   });
@@ -103,7 +109,10 @@ async function applyStatus(tx: Tx, change: StatusChange) {
   const restock = RESTOCK[change.to];
   const touched: string[] = [];
   if (restock) {
-    for (const item of [...order.items].sort((a, b) => a.variantId.localeCompare(b.variantId))) {
+    const stockItems = order.items.flatMap((item) =>
+      item.components.length ? item.components : [{ variantId: item.variantId, quantity: item.quantity, variant: item.variant }],
+    ).sort((a, b) => a.variantId.localeCompare(b.variantId));
+    for (const item of stockItems) {
       const balance = await changeStock(tx, item.variantId, item.quantity);
       if (balance === null) throw businessRule('STOCK_ERROR', 'Stock could not be restored');
       await tx.stockMovement.create({
@@ -120,7 +129,7 @@ async function applyStatus(tx: Tx, change: StatusChange) {
       touched.push(item.variantId);
     }
     const perProduct = new Map<string, number>();
-    for (const i of order.items)
+    for (const i of stockItems)
       perProduct.set(i.variant.productId, (perProduct.get(i.variant.productId) ?? 0) + i.quantity);
     for (const [productId, qty] of perProduct) {
       // Never below zero, even for orders placed before soldCount was counted.

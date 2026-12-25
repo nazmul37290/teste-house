@@ -23,7 +23,9 @@ export function CartLines({
       {cart.items.map((line) => (
         <li key={line.id} className="flex gap-3 py-4">
           <Link
-            href={`/product/${line.productSlug}`}
+            href={
+              line.comboOfferId ? `/offers/${line.productSlug}` : `/product/${line.productSlug}`
+            }
             onClick={onNavigate}
             className="size-18 shrink-0 overflow-hidden rounded-control border border-line bg-surface"
           >
@@ -33,7 +35,9 @@ export function CartLines({
           </Link>
           <div className="min-w-0 flex-1">
             <Link
-              href={`/product/${line.productSlug}`}
+              href={
+                line.comboOfferId ? `/offers/${line.productSlug}` : `/product/${line.productSlug}`
+              }
               onClick={onNavigate}
               className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink hover:text-petrol"
             >

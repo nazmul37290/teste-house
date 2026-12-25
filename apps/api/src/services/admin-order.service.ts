@@ -272,8 +272,14 @@ export async function editOrder(deps: StatusDeps, actor: Actor, id: string, inpu
     }
     const order = await tx.order.findUniqueOrThrow({
       where: { id },
-      include: { items: true, address: true, coupon: true, deliveryZone: true },
+      include: { items: { include: { components: true } }, address: true, coupon: true, deliveryZone: true },
     });
+    if (input.items && order.items.some((item) => item.comboOfferId || item.components.length)) {
+      throw businessRule(
+        'ORDER_NOT_EDITABLE',
+        'Orders containing combo offers cannot be edited item by item. Cancel the order and place a new one.',
+      );
+    }
     const totalChanges = Boolean(input.items || input.removeCoupon);
     if (order.paymentStatus === 'PAID' && totalChanges) {
       throw businessRule(
