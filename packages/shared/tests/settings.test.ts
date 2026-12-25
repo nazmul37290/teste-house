@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { PUBLIC_SETTING_KEYS, updateSettingsSchema } from '../src/settings';
+import { homeHighlightSchema, PUBLIC_SETTING_KEYS, updateSettingsSchema } from '../src/settings';
 
 describe('settings', () => {
+  it('accepts safe highlight destinations and rejects unsafe URL schemes', () => {
+    const base = { icon: 'truck' as const, title: 'Delivery', text: 'We deliver.' };
+    expect(homeHighlightSchema.parse({ ...base, linkUrl: '/delivery' }).linkUrl).toBe('/delivery');
+    expect(
+      homeHighlightSchema.parse({ ...base, linkUrl: 'https://example.com/delivery' }).linkUrl,
+    ).toBe('https://example.com/delivery');
+    expect(homeHighlightSchema.safeParse({ ...base, linkUrl: 'javascript:alert(1)' }).success).toBe(
+      false,
+    );
+    expect(homeHighlightSchema.safeParse({ ...base, linkUrl: '//example.com' }).success).toBe(
+      false,
+    );
+  });
+
   it('normalizes values: phone, email, GTM ID', () => {
     const v = updateSettingsSchema.parse({
       'store.phone': '+880 1712-345678',

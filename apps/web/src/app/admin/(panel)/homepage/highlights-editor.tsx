@@ -119,6 +119,20 @@ export function HighlightsEditor({
                         onChange={(e) => update(i, { text: e.target.value })}
                       />
                     </Field>
+                    <Field
+                      label="Link URL (optional)"
+                      htmlFor={`hl-link-${i}`}
+                      hint="Use a site path such as /offers or a full https:// link."
+                      error={fieldErr(i, 'linkUrl')}
+                    >
+                      <Input
+                        id={`hl-link-${i}`}
+                        value={it.linkUrl ?? ''}
+                        maxLength={500}
+                        placeholder="/offers or https://example.com"
+                        onChange={(e) => update(i, { linkUrl: e.target.value || null })}
+                      />
+                    </Field>
                   </div>
                 </div>
                 <div className="mt-3 flex gap-4 text-sm">

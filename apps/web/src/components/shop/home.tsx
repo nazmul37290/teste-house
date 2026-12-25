@@ -119,23 +119,61 @@ export function FactsStrip({ facts }: { facts: HomeHighlight[] }) {
   if (!facts.length) return null;
   return (
     <ul
-      className={`grid grid-cols-1 gap-px overflow-hidden rounded-card border border-line bg-line sm:grid-cols-2 ${facts.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}
+      className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${facts.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}
     >
       {facts.map((f) => (
-        <li
-          key={f.title}
-          className="flex gap-3 bg-surface p-4 sm:p-5 sm:last:odd:col-span-2 lg:last:odd:col-span-1"
-        >
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-petrol-tint text-petrol">
-            <HighlightGlyph icon={f.icon} />
-          </span>
-          <span>
-            <span className="block font-semibold text-ink">{f.title}</span>
-            {f.text ? <span className="block text-sm text-ink-muted">{f.text}</span> : null}
-          </span>
+        <li key={f.title}>
+          <HighlightCard highlight={f} />
         </li>
       ))}
     </ul>
+  );
+}
+
+function HighlightCard({ highlight }: { highlight: HomeHighlight }) {
+  const content = (
+    <>
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-petrol-tint text-petrol transition-transform duration-200 group-hover:scale-105">
+        <HighlightGlyph icon={highlight.icon} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold leading-snug text-ink transition-colors group-hover:text-petrol">
+          {highlight.title}
+        </span>
+        {highlight.text ? (
+          <span className="mt-1 block text-sm leading-relaxed text-ink-muted">
+            {highlight.text}
+          </span>
+        ) : null}
+      </span>
+      {highlight.linkUrl ? (
+        <span
+          aria-hidden
+          className="flex size-9 shrink-0 items-center justify-center self-center rounded-full border border-line text-petrol transition-all duration-200 group-hover:translate-x-1 group-hover:border-petrol group-hover:bg-petrol group-hover:text-white"
+        >
+          <svg viewBox="0 0 20 20" fill="none" className="size-4">
+            <path
+              d="M3.5 10h12m-5-5 5 5-5 5"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+      ) : null}
+    </>
+  );
+  const className = `group flex h-full items-start gap-3 rounded-card border border-line bg-surface p-4 transition-all duration-200 ${highlight.linkUrl ? 'cursor-pointer hover:-translate-y-0.5 hover:border-petrol hover:shadow-raised' : ''}`;
+  if (!highlight.linkUrl) return <div className={className}>{content}</div>;
+  return highlight.linkUrl.startsWith('/') ? (
+    <Link href={highlight.linkUrl} className={className}>
+      {content}
+    </Link>
+  ) : (
+    <a href={highlight.linkUrl} rel="noopener" className={className}>
+      {content}
+    </a>
   );
 }
 

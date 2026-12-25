@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { bannerLinkSchema } from './storefront-schemas';
 import { legalPageBodySchema } from './legal-pages';
 import { normalizePhone } from './phone';
 
@@ -50,6 +51,7 @@ export const homeHighlightSchema = z.strictObject({
   icon: z.enum(HIGHLIGHT_ICONS),
   title: z.string().trim().min(1, 'Add a title').max(60),
   text: z.string().trim().max(140),
+  linkUrl: bannerLinkSchema.nullable().optional(),
 });
 export type HomeHighlight = z.output<typeof homeHighlightSchema>;
 
