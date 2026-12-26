@@ -94,6 +94,12 @@ export const CloseIcon = (p: P) => (
     <path d="M6 6l12 12M18 6L6 18" />
   </Icon>
 );
+export const ChatIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M20 11.5a7.5 7.5 0 01-7.5 7.5 8 8 0 01-3.7-.9L4 20l1.3-4.1a7.5 7.5 0 1114.7-4.4z" />
+    <path d="M8 11.5h.01M12 11.5h.01M16 11.5h.01" />
+  </Icon>
+);
 export const MenuIcon = (p: P) => (
   <Icon {...p}>
     <path d="M4 7h16M4 12h16M4 17h16" />

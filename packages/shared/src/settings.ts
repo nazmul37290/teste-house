@@ -81,6 +81,8 @@ export const SETTING_DEFINITIONS = {
   'store.name': { group: 'store', isPublic: true, schema: z.string().trim().min(1).max(100) },
   'store.logo': { group: 'store', isPublic: true, schema: absoluteHttpUrl.nullable() },
   'store.phone': { group: 'store', isPublic: true, schema: optionalMobile },
+  'store.whatsappUrl': { group: 'store', isPublic: true, schema: emptyOr(absoluteHttpUrl) },
+  'store.messengerUrl': { group: 'store', isPublic: true, schema: emptyOr(absoluteHttpUrl) },
   'store.email': { group: 'store', isPublic: true, schema: optionalEmail },
   'store.address': { group: 'store', isPublic: true, schema: z.string().trim().max(300) },
   'store.mode': { group: 'store', isPublic: true, schema: z.enum(STORE_MODES) },

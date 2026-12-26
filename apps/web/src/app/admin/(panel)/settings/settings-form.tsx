@@ -14,6 +14,8 @@ export type SettingsValues = {
   'store.name'?: string;
   'store.logo'?: string | null;
   'store.phone'?: string;
+  'store.whatsappUrl'?: string;
+  'store.messengerUrl'?: string;
   'store.email'?: string;
   'store.address'?: string;
   'store.mode'?: StoreMode;
@@ -31,6 +33,8 @@ export type SettingsValues = {
 const TEXT_KEYS = [
   'store.name',
   'store.phone',
+  'store.whatsappUrl',
+  'store.messengerUrl',
   'store.email',
   'store.address',
   'store.maintenanceMessage',
@@ -155,6 +159,34 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
               name="store.email"
               type="email"
               defaultValue={initial['store.email'] ?? ''}
+            />
+          </Field>
+          <Field
+            label="WhatsApp chat link"
+            htmlFor="store.whatsappUrl"
+            hint="For example https://wa.me/8801XXXXXXXXX. Leave empty to hide this chat option."
+            error={err('store.whatsappUrl')}
+          >
+            <Input
+              id="store.whatsappUrl"
+              name="store.whatsappUrl"
+              type="url"
+              defaultValue={initial['store.whatsappUrl'] ?? ''}
+              placeholder="https://wa.me/8801XXXXXXXXX"
+            />
+          </Field>
+          <Field
+            label="Messenger chat link"
+            htmlFor="store.messengerUrl"
+            hint="Use your direct Facebook Page chat link, such as https://m.me/yourpage. Leave empty to hide this option."
+            error={err('store.messengerUrl')}
+          >
+            <Input
+              id="store.messengerUrl"
+              name="store.messengerUrl"
+              type="url"
+              defaultValue={initial['store.messengerUrl'] ?? ''}
+              placeholder="https://m.me/yourpage"
             />
           </Field>
           <div className="sm:col-span-2">

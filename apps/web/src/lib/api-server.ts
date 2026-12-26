@@ -52,6 +52,8 @@ export type PublicSettings = {
   'store.name'?: string;
   'store.logo'?: string | null;
   'store.phone'?: string;
+  'store.whatsappUrl'?: string;
+  'store.messengerUrl'?: string;
   'store.email'?: string;
   'store.address'?: string;
   /** 'maintenance': shoppers see /maintenance (proxy.ts); the API refuses new orders. */
