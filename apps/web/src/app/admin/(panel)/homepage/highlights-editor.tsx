@@ -18,6 +18,14 @@ const ICON_LABEL: Record<HomeHighlight['icon'], string> = {
   check: 'Tick',
   pin: 'Location pin',
   mail: 'Mail',
+  website: 'Website',
+  facebook: 'Facebook',
+  whatsapp: 'WhatsApp',
+  instagram: 'Instagram',
+  globe: 'Globe',
+  shield: 'Secure shopping',
+  clock: 'Clock',
+  star: 'Featured',
 };
 
 /**

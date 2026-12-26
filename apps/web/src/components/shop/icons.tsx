@@ -109,6 +109,53 @@ export const CheckIcon = (p: P) => (
     <path d="M5 12.5l4.5 4.5L19 7.5" />
   </Icon>
 );
+export const WebsiteIcon = (p: P) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3.5 12h17M12 3c2.5 2.5 3.5 5.5 3.5 9S14.5 18.5 12 21M12 3C9.5 5.5 8.5 8.5 8.5 12s1 6.5 3.5 9" />
+  </Icon>
+);
+export const FacebookIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M14 21v-8h3l.5-3H14V8c0-.9.3-1.5 1.6-1.5h2V3.8c-.4-.1-1.6-.2-2.9-.2-2.9 0-4.7 1.7-4.7 4.8v1.6H7v3h3V21" />
+  </Icon>
+);
+export const WhatsAppIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M20.5 11.7a8.5 8.5 0 01-12.6 7.4L3 20.5l1.4-4.7a8.5 8.5 0 1116.1-4.1z" />
+    <path d="M8.5 8.2c.4-.6.8-.5 1.1-.1l1 1.5c.2.3.1.6-.1.9l-.5.6c.6 1.2 1.4 2 2.7 2.6l.6-.6c.2-.2.5-.3.8-.1l1.6.8c.4.2.5.6.2 1-.4.7-1.1 1.1-1.9 1-2.7-.3-5.7-3-6.1-5.5-.1-.8.2-1.6.6-2.1z" />
+  </Icon>
+);
+export const InstagramIcon = (p: P) => (
+  <Icon {...p}>
+    <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="17.6" cy="6.8" r=".8" fill="currentColor" stroke="none" />
+  </Icon>
+);
+export const GlobeIcon = (p: P) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3 12h18M12 3c2.3 2.5 3.3 5.5 3.3 9s-1 6.5-3.3 9c-2.3-2.5-3.3-5.5-3.3-9S9.7 5.5 12 3z" />
+  </Icon>
+);
+export const ShieldIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 21s7-3.5 7-9V5l-7-2-7 2v7c0 5.5 7 9 7 9z" />
+    <path d="M8.5 12l2.3 2.3 4.8-4.8" />
+  </Icon>
+);
+export const ClockIcon = (p: P) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3.5 2" />
+  </Icon>
+);
+export const StarIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3z" />
+  </Icon>
+);
 
 /** Icons offered for the home highlights strip (keys from packages/shared HIGHLIGHT_ICONS). */
 export const HIGHLIGHT_ICON: Record<HighlightIcon, (p: P) => React.JSX.Element> = {
@@ -122,4 +169,12 @@ export const HIGHLIGHT_ICON: Record<HighlightIcon, (p: P) => React.JSX.Element> 
   check: CheckIcon,
   pin: PinIcon,
   mail: MailIcon,
+  website: WebsiteIcon,
+  facebook: FacebookIcon,
+  whatsapp: WhatsAppIcon,
+  instagram: InstagramIcon,
+  globe: GlobeIcon,
+  shield: ShieldIcon,
+  clock: ClockIcon,
+  star: StarIcon,
 };

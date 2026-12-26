@@ -43,6 +43,14 @@ export const HIGHLIGHT_ICONS = [
   'check',
   'pin',
   'mail',
+  'website',
+  'facebook',
+  'whatsapp',
+  'instagram',
+  'globe',
+  'shield',
+  'clock',
+  'star',
 ] as const;
 export type HighlightIcon = (typeof HIGHLIGHT_ICONS)[number];
 export const MAX_HOME_HIGHLIGHTS = 4;
